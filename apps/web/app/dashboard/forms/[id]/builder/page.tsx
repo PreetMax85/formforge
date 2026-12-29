@@ -422,6 +422,9 @@ export default function BuilderPage() {
         >
           ← BACK TO BUILDER
         </button>
+        <p className="absolute left-3 top-4 z-50 bg-[#252526] px-2.5 py-1 text-xs text-[#d4d4d4]">
+          Preview. Nothing is saved or sent.
+        </p>
         <ThemedForm
           formConfig={{
             id: form.id,
