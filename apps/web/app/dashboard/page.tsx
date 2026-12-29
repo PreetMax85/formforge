@@ -499,7 +499,7 @@ export default function DashboardPage() {
           >
             {forms.length === 0
               ? "No forms yet. Click New Form to create your first one."
-              : `${forms.length} form${forms.length === 1 ? "" : "s"} in your scene.`}
+              : `${forms.length} form${forms.length === 1 ? "" : "s"}.`}
           </p>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
