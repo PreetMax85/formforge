@@ -17,9 +17,6 @@ interface FormStore {
 }
 
 export function createFormStore(formSlug: string, mode: 'preview' | 'live' = 'live') {
-  // Scope storage key per mode so builder previews don't bleed into live form
-  // sessions for the same slug (and vice versa).
-  const storageKey = `formforge-${mode === 'preview' ? 'preview' : 'response'}-${formSlug}`;
 
   return create<FormStore>()(
     persist(
@@ -41,9 +38,11 @@ export function createFormStore(formSlug: string, mode: 'preview' | 'live' = 'li
         reset:          ()        => set({ currentStep: 0, direction: 'forward', answers: {}, isSubmitting: false, isSubmitted: false }),
       }),
       {
-        name:       storageKey,
+        name:       `formforge-${mode === 'preview' ? 'preview' : 'response'}-${formSlug}`,
         storage:    createJSONStorage(() => sessionStorage),
-        partialize: (s) => ({ answers: s.answers }),
+        // A respondent's answers survive a reload. A preview always starts clean.
+        partialize: (s) => ({ answers: mode === 'live' ? s.answers : {} }),
+        skipHydration: mode === 'preview',
       }
     )
   );

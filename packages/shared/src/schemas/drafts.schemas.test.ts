@@ -9,7 +9,8 @@ function content(overrides: Partial<DraftContent> = {}): DraftContent {
   return {
     title: 'Survey',
     description: null,
-    theme: 'default',
+    theme: 'minimal',
+    themeSettings: { effect: true },
     thankYouTitle: 'Thank you!',
     thankYouMessage: 'Recorded.',
     fields: [

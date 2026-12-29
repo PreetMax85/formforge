@@ -3,7 +3,7 @@
 import { use, useState, useEffect, useRef } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { trpc } from '~/trpc/client';
-import { DRAFT_TEXT_LIMITS, FORM_THEMES, THEME_META } from '@repo/shared';
+import { DRAFT_TEXT_LIMITS, THEME_KEYS, THEME_REGISTRY } from '@repo/shared';
 import type { DraftContent } from '@repo/shared';
 import { Save, AlertCircle } from 'lucide-react';
 import LoadingScreen from '~/components/shared/LoadingScreen';
@@ -233,7 +233,7 @@ export default function FormSettingsPage({
   const [title,           setTitle]           = useState('');
   const [description,     setDescription]     = useState('');
   const [slug,            setSlug]            = useState('');
-  const [theme,           setTheme]           = useState('default');
+  const [theme,           setTheme]           = useState('minimal');
   const [visibility,      setVisibility]      = useState<'public' | 'unlisted'>('unlisted');
   const [showProgressBar, setShowProgressBar] = useState(true);
   const [notifyCreator,   setNotifyCreator]   = useState(true);
@@ -443,50 +443,18 @@ export default function FormSettingsPage({
       {/* ── Appearance ───────────────────────────────────────────── */}
       <Section title="Appearance">
         <FieldRow label="Theme" hint="Visual style applied to your public form.">
-          <div
-            style={{
-              display:             'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))',
-              gap:                 '8px',
-            }}
-          >
-            {FORM_THEMES.map((t) => {
-              const meta = THEME_META[t] ?? THEME_META['default']!;
-              const selected = theme === t;
-              return (
-                <button
-                  key={t}
-                  onClick={() => { setTheme(t); markDirty(); }}
-                  style={{
-                    padding:    '7px 12px',
-                    background: selected ? meta.bg : '#1e1e1e',
-                    border:     `1px solid ${selected ? meta.color : '#3c3c3c'}`,
-                    color:      selected ? meta.color : '#9ca3af',
-                    fontSize:   '11px',
-                    fontFamily: "'JetBrains Mono', monospace",
-                    cursor:     'pointer',
-                    textAlign:  'left',
-                    transition: 'all 0.15s',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (!selected) {
-                      (e.currentTarget as HTMLButtonElement).style.borderColor = meta.color;
-                      (e.currentTarget as HTMLButtonElement).style.color = meta.color;
-                      (e.currentTarget as HTMLButtonElement).style.background = meta.bg;
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (!selected) {
-                      (e.currentTarget as HTMLButtonElement).style.borderColor = '#3c3c3c';
-                      (e.currentTarget as HTMLButtonElement).style.color = '#9ca3af';
-                      (e.currentTarget as HTMLButtonElement).style.background = '#1e1e1e';
-                    }
-                  }}
-                >
-                  {meta.label}
-                </button>
-              );
-            })}
+          <div className="flex flex-wrap gap-2">
+            {THEME_KEYS.map((t) => (
+              <button
+                key={t}
+                type="button"
+                aria-pressed={theme === t}
+                onClick={() => { setTheme(t); markDirty(); }}
+                className="border border-[#3c3c3c] px-3 py-1.5 text-xs text-[#9ca3af] hover:text-white aria-pressed:border-[#569cd6] aria-pressed:text-white"
+              >
+                {THEME_REGISTRY[t].label}
+              </button>
+            ))}
           </div>
         </FieldRow>
         <DraftNote />

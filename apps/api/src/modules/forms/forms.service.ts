@@ -1,8 +1,8 @@
 import { randomUUID } from 'crypto';
 import { db } from '../../common/db/index';
 import { forms, fields, formDrafts } from '@repo/db/schema';
-import { eq, desc, sql, and, lt, or, like, asc, isNull } from 'drizzle-orm';
-import { ApiError, DraftContentSchema } from '@repo/shared';
+import { eq, desc, sql, and, lt, or, like, asc, isNull, inArray } from 'drizzle-orm';
+import { ApiError, DraftContentSchema, DEFAULT_THEME_SETTINGS, storedThemeKeys, type ThemeKey } from '@repo/shared';
 import { getOrCreateDraft } from '../drafts/drafts.service';
 import type { z } from 'zod';
 import type { CreateFormSchema, UpdateFormSchema } from '@repo/shared';
@@ -69,13 +69,14 @@ export async function createForm(
   return db.transaction(async (tx) => {
     const [form] = await tx
       .insert(forms)
-      .values({ creatorId, title: input.title, description: input.description, slug, theme: input.theme ?? 'default' })
+      .values({ creatorId, title: input.title, description: input.description, slug, theme: input.theme })
       .returning();
     if (!form) throw ApiError.internal('Failed to create form');
     await tx.insert(formDrafts).values({
       formId: form.id,
       content: {
-        title: form.title, description: form.description, theme: input.theme ?? 'default',
+        title: form.title, description: form.description, theme: input.theme,
+        themeSettings: DEFAULT_THEME_SETTINGS,
         thankYouTitle: form.thankYouTitle, thankYouMessage: form.thankYouMessage, fields: [],
       },
     });
@@ -213,7 +214,7 @@ export async function unpublishForm(id: string, requesterId: string) {
 export async function exploreForms(
   opts: {
     search?: string;
-    theme?: string;
+    theme?: ThemeKey;
     limit: number;
     cursor?: string;
   },
@@ -228,7 +229,7 @@ export async function exploreForms(
       )!,
     );
   }
-  if (opts.theme) conditions.push(eq(forms.theme, opts.theme));
+  if (opts.theme) conditions.push(inArray(forms.theme, storedThemeKeys(opts.theme)));
   if (opts.cursor) {
     // Composite cursor: createdAt|id — ensures stable pagination with
     // ORDER BY createdAt DESC, id DESC (no skipped/duplicate rows)
@@ -296,6 +297,7 @@ export async function cloneForm(formId: string, requesterId: string) {
         status:          'draft',
         visibility:      original.visibility,
         theme:           content.theme,
+        themeSettings:   content.themeSettings,
         allowAnonymous:  original.allowAnonymous,
         requireEmail:    original.requireEmail,
         showProgressBar: original.showProgressBar,

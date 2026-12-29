@@ -13,8 +13,8 @@ through a Game Engine Inspector interface.
 - **Form builder** — click a field type (or drag it onto the canvas) and
   configure it in an inspector panel; 10 field types (short text, long text,
   email, number, single select, multi-select, checkbox, rating, date, dropdown)
-- **8 visual themes** with full CSS variable injection and animated canvas
-  backgrounds
+- **8 themes** with contrast-checked colours; six have a canvas effect that
+  builds as the respondent progresses, with a finale on submit
 - **Conditional logic** — show/hide fields based on previous answers (server-side
   validated)
 - **Multi-step form rendering** with Zustand-powered state and sessionStorage
@@ -66,7 +66,8 @@ formforge/
 │   │   │   ├── builder/   ← Form builder (FieldCard, FieldInspector, BuilderCanvas)
 │   │   │   ├── analytics/ ← Health score, funnels, time-series, insights
 │   │   │   ├── form/      ← FormRenderer (shared preview + live modes)
-│   │   │   └── shared/    ← QRCodeModal, ThemeBackground, LoadingState
+│   │   │   ├── shared/    ← QRCodeModal, LoadingState
+│   │   │   └── theme/     ← ThemeStage, ThemedForm
 │   │   └── lib/           ← tRPC client, auth, Zustand form store
 │   │
 │   └── api/          ← Express.js backend

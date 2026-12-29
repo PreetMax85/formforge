@@ -174,140 +174,162 @@
   --accent:          #569cd6;
 }
 
-/* ── Public form themes — applied via data-theme on /f/[slug] wrapper ── */
+/* ── Public forms. Colours come from themeCssVariables on the stage. ── */
 
-[data-theme="ghost-of-tsushima"] {
-  --bg-primary:    #1C1C1C;
-  --bg-secondary:  #2A2A2A;
-  --bg-tertiary:   #333333;
-  --border:        #4A4A4A;
-  --border-subtle: #2A2A2A;
-  --text-primary:  #EBE8E8;
-  --text-secondary:#D1C7A9;
-  --text-accent:   #C68B9D;
-  --accent:        #C68B9D;
+.ff-stage {
+  background:  var(--bg-primary);
+  color:       var(--text-primary);
+  font-family: var(--form-body);
 }
+.ff-stage[data-scheme="light"] { color-scheme: light; }
+.ff-stage[data-scheme="dark"]  { color-scheme: dark; }
+.ff-stage :focus-visible { outline: 2px solid var(--text-accent); outline-offset: 2px; }
 
-[data-theme="jujutsu-kaisen"] {
-  --bg-primary:    #0d0b1a;
-  --bg-secondary:  #1a1530;
-  --bg-tertiary:   #251f40;
-  --border:        #3a3060;
-  --border-subtle: #1a1530;
-  --text-primary:  #e8e0ff;
-  --text-secondary:#b8aee0;
-  --text-accent:   #7c3aed;
-  --accent:        #7c3aed;
+/* A soft wash of the page colour behind the words: invisible on the plain
+   background, it only quietens the effect directly behind the form. */
+.ff-column { position: relative; }
+@media (min-width: 640px) {
+  .ff-column::before {
+    content:        "";
+    position:       absolute;
+    inset:          -140px -220px;
+    z-index:        -1;
+    pointer-events: none;
+    background:     radial-gradient(closest-side, color-mix(in srgb, var(--bg-primary) 74%, transparent) 30%, transparent);
+  }
 }
-
-[data-theme="karan-aujla-concert"] {
-  --bg-primary:    #060606;
-  --bg-secondary:  #111111;
-  --bg-tertiary:   #1a1a1a;
-  --border:        #2e2e2e;
-  --border-subtle: #1a1a1a;
-  --text-primary:  #fef3c7;
-  --text-secondary:#d4a340;
-  --text-accent:   #fbbf24;
-  --accent:        #fbbf24;
+/* On phones each block is a card, and particles flow around it. */
+@media (max-width: 639px) {
+  .ff-surface {
+    background:    color-mix(in srgb, var(--bg-primary) 92%, transparent);
+    border:        1px solid var(--border-subtle);
+    border-radius: calc(var(--form-radius) + 6px);
+    padding:       20px;
+  }
 }
 
-[data-theme="cyberpunk"] {
-  --bg-primary:    #0a0015;
-  --bg-secondary:  #1a0030;
-  --bg-tertiary:   #25004a;
-  --border:        #3d0070;
-  --border-subtle: #1a0030;
-  --text-primary:  #f0f0f0;
-  --text-secondary:#cc88ff;
-  --text-accent:   #ff2d78;
-  --accent:        #ff2d78;
-}
+.ff-title    { font-family: var(--form-display); font-size: 1.625rem; font-weight: 650; line-height: 1.25; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.ff-question { font-family: var(--form-display); font-size: 1.3125rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 
-[data-theme="matrix"] {
-  --bg-primary:    #000000;
-  --bg-secondary:  #001100;
-  --bg-tertiary:   #001a00;
-  --border:        #003300;
-  --border-subtle: #001100;
-  --text-primary:  #00ff41;
-  --text-secondary:#00cc33;
-  --text-accent:   #00cc33;
-  --accent:        #00cc33;
+.ff-input {
+  width:         100%;
+  padding:       12px 14px;
+  font-size:     16px;
+  color:         var(--text-primary);
+  background:    var(--bg-secondary);
+  border:        1px solid var(--border);
+  border-radius: var(--form-radius);
+  transition:    border-color 0.15s, box-shadow 0.15s;
 }
-
-[data-theme="synthwave"] {
-  --bg-primary:    #1a0533;
-  --bg-secondary:  #2d0a52;
-  --bg-tertiary:   #3d0f6b;
-  --border:        #5a1a8a;
-  --border-subtle: #2d0a52;
-  --text-primary:  #f8f8f2;
-  --text-secondary:#ff79c6;
-  --text-accent:   #ff79c6;
-  --accent:        #ff79c6;
-}
-
-[data-theme="minimal"] {
-  --bg-primary:    #ffffff;
-  --bg-secondary:  #f9fafb;
-  --bg-tertiary:   #f3f4f6;
-  --border:        #e5e7eb;
-  --border-subtle: #f3f4f6;
-  --text-primary:  #111827;
-  --text-secondary:#6b7280;
-  --text-accent:   #3b82f6;
-  --accent:        #3b82f6;
-}
-
-/* ── Ghost of Tsushima: CSS falling sakura petals ─────────────────── */
-@keyframes petal-fall {
-  0%   { transform: translateY(-10vh) translateX(0) rotate(0deg);   opacity: 0; }
-  10%  { opacity: 0.8; }
-  90%  { opacity: 0.6; }
-  100% { transform: translateY(110vh) translateX(60px) rotate(360deg); opacity: 0; }
-}
-@keyframes petal-sway {
-  0%, 100% { margin-left: 0; }
-  50%       { margin-left: 30px; }
-}
-
-/* ── Karan Aujla Concert: CSS dual spotlight + crowd pulse ──────── */
-@keyframes spotlight-sweep {
-  0%   { background-position: 20% 40%; }
-  50%  { background-position: 80% 60%; }
-  100% { background-position: 20% 40%; }
-}
-@keyframes spotlight-sweep-reverse {
-  0%   { background-position: 80% 60%; }
-  50%  { background-position: 20% 40%; }
-  100% { background-position: 80% 60%; }
-}
-@keyframes crowd-pulse {
-  0%, 100% { opacity: 0.15; }
-  50%       { opacity: 0.35; }
-}
-
-/* ── Theme input/select resets for public form fields ─────────────── */
-[data-theme] input,
-[data-theme] textarea,
-[data-theme] select {
-  background: var(--bg-secondary);
-  color:      var(--text-primary);
-  border:     1px solid var(--border);
-  font-family: 'Inter', sans-serif;
-}
-[data-theme] input:focus,
-[data-theme] textarea:focus,
-[data-theme] select:focus {
+.ff-input::placeholder { color: var(--placeholder); }
+.ff-input:focus {
   outline:      none;
   border-color: var(--text-accent);
-  box-shadow:   0 0 0 2px color-mix(in srgb, var(--text-accent) 20%, transparent);
+  box-shadow:   0 0 0 3px color-mix(in srgb, var(--text-accent) 25%, transparent);
 }
-[data-theme] input::placeholder,
-[data-theme] textarea::placeholder {
-  color: var(--text-secondary);
-  opacity: 0.6;
+
+.ff-choice {
+  display:       flex;
+  align-items:   center;
+  gap:           12px;
+  padding:       12px 14px;
+  cursor:        pointer;
+  background:    var(--bg-secondary);
+  border:        1px solid var(--border);
+  border-radius: var(--form-radius);
+  overflow-wrap: anywhere;
+  transition:    border-color 0.15s, background-color 0.15s;
+}
+.ff-choice:hover { border-color: var(--text-accent); }
+.ff-choice:has(:checked) {
+  border-color: var(--text-accent);
+  background:   color-mix(in srgb, var(--text-accent) 12%, var(--bg-secondary));
+}
+.ff-choice:has(:focus-visible), .ff-star:has(:focus-visible) { outline: 2px solid var(--text-accent); outline-offset: 2px; }
+.ff-mark {
+  display:         flex;
+  height:          18px;
+  width:           18px;
+  flex-shrink:     0;
+  align-items:     center;
+  justify-content: center;
+  border:          1px solid var(--border);
+  border-radius:   min(var(--form-radius), 5px);
+}
+.ff-choice input[type="radio"] + .ff-mark { border-radius: 50%; }
+.ff-choice:has(:checked) .ff-mark { background: var(--text-accent); border-color: var(--text-accent); color: var(--accent-ink); }
+
+.ff-star { cursor: pointer; padding: 3px; color: var(--border); border-radius: 6px; transition: color 0.1s, transform 0.1s; }
+.ff-star:hover { transform: scale(1.12); }
+.ff-star[data-on="true"] { color: var(--text-accent); }
+
+.ff-error { margin-top: 8px; font-size: 13px; color: var(--danger); }
+
+.ff-button, .ff-button-quiet {
+  display:       inline-flex;
+  align-items:   center;
+  gap:           6px;
+  min-height:    44px;
+  padding:       10px 20px;
+  font-size:     14px;
+  font-weight:   600;
+  cursor:        pointer;
+  border:        1px solid transparent;
+  border-radius: var(--form-radius);
+  transition:    border-color 0.15s, color 0.15s, filter 0.15s;
+}
+.ff-button { background: var(--text-accent); color: var(--accent-ink); }
+.ff-button:hover { filter: brightness(1.08); }
+.ff-button:disabled { cursor: progress; filter: saturate(0.5) brightness(0.9); }
+.ff-button-quiet { background: var(--bg-primary); border-color: var(--border); color: var(--text-secondary); font-weight: 500; }
+.ff-button-quiet:hover { border-color: var(--text-accent); color: var(--text-primary); }
+
+/* ── Thank-you arrivals ───────────────────────────────────────────── */
+.ff-thanks-title { font-family: var(--form-display); font-size: 2rem; font-weight: 650; line-height: 1.2; max-width: 100%; overflow-wrap: anywhere; }
+.ff-thanks-title:focus { outline: none; }
+.ff-mark-circle {
+  display:         flex;
+  height:          64px;
+  width:           64px;
+  align-items:     center;
+  justify-content: center;
+  border-radius:   50%;
+  color:           var(--text-accent);
+  border:          1px solid var(--text-accent);
+  background:      color-mix(in srgb, var(--text-accent) 14%, transparent);
+}
+.ff-mark-circle[data-style="ring"]      { box-shadow: 0 0 0 8px color-mix(in srgb, var(--text-accent) 14%, transparent), 0 0 40px color-mix(in srgb, var(--text-accent) 45%, transparent); }
+.ff-mark-circle[data-style="spotlight"] { background: var(--text-accent); color: var(--accent-ink); }
+
+/* The stroke is drawn: the path is one unit long (pathLength=1). */
+.ff-ink { stroke-dasharray: 1 1; }
+
+@keyframes ff-arrive  { from { opacity: 0; transform: translateY(10px); } }
+@keyframes ff-pop     { from { opacity: 0; transform: scale(0.6); } }
+@keyframes ff-sunrise { from { opacity: 0; transform: translateY(70px); } }
+@keyframes ff-draw    { from { stroke-dashoffset: 1; } }
+@keyframes ff-brush   { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -5% -20% 0); } }
+/* One jolt, then still. */
+@keyframes ff-glitch {
+  0%, 100% { transform: none; text-shadow: none; }
+  25%      { transform: translateX(-7px) skewX(-12deg); text-shadow: 6px 0 #ff5fae, -6px 0 #3ee6f7; }
+  55%      { transform: translateX(5px) skewX(8deg);   text-shadow: -4px 0 #ff5fae, 4px 0 #3ee6f7; }
+}
+
+/* The whole screen waits a beat, so the finale has the stage to itself first. */
+@media (prefers-reduced-motion: no-preference) {
+  .ff-thanks                             { animation: ff-arrive 0.6s ease-out 0.75s backwards; }
+  [data-thanks="check"].ff-thanks,
+  [data-thanks="ink"].ff-thanks          { animation-delay: 0.05s; animation-duration: 0.35s; }
+  [data-thanks="check"] .ff-mark-circle  { animation: ff-pop 0.5s cubic-bezier(0.3, 1.4, 0.6, 1) 0.2s backwards; }
+  [data-thanks="ink"] .ff-ink            { animation: ff-draw 0.8s cubic-bezier(0.6, 0, 0.3, 1) 0.3s backwards; }
+  [data-thanks="ink"] h1,
+  [data-thanks="ink"] p,
+  [data-thanks="ink"] button             { animation: ff-arrive 0.5s ease-out 0.95s backwards; }
+  [data-thanks="brush"] .ff-thanks-title { animation: ff-brush 1.1s cubic-bezier(0.55, 0, 0.3, 1) 0.8s backwards; }
+  [data-thanks="brush"] .ff-ink          { animation: ff-draw 0.45s ease-out 1.6s backwards; }
+  [data-thanks="sunrise"].ff-thanks      { animation: ff-sunrise 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) 0.6s backwards; }
+  [data-thanks="glitch"] .ff-thanks-title { animation: ff-glitch 0.32s steps(3) 1s; }
 }
 
 @keyframes skeleton-pulse {

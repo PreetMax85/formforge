@@ -2,52 +2,37 @@
 
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
+import { THEME_REGISTRY, type ThemeKey } from '@repo/shared';
 
 interface ThemeCard {
   slug:        string;
-  badge:       string;
+  theme:       ThemeKey;
   title:       string;
   description: string;
   responses:   number;
-  accent:      string;
-  bg:          string;
-  textColor:   string;
-  swatches:    readonly string[];
 }
 
 const THEMES: readonly ThemeCard[] = [
   {
     slug:        'samurai-oath',
-    badge:       'Ghost of Tsushima',
+    theme:       'blossom',
     title:       'The Samurai Oath',
     description: 'Which path do you walk — honor or survival? 200 warriors have answered.',
     responses:   200,
-    accent:      '#C68B9D',
-    bg:          '#1C1C1C',
-    textColor:   '#EBE8E8',
-    swatches:    ['#1C1C1C', '#C68B9D', '#EBE8E8'],
   },
   {
     slug:        'jjk-sorcerer-registration',
-    badge:       'Jujutsu Kaisen',
+    theme:       'aura',
     title:       'Sorcerer Registration',
     description: 'Declare your cursed technique. Sign the binding vow. 250 sorcerers enrolled.',
     responses:   250,
-    accent:      '#7c3aed',
-    bg:          '#0d0b1a',
-    textColor:   '#e8e0ff',
-    swatches:    ['#0d0b1a', '#7c3aed', '#e8e0ff'],
   },
   {
     slug:        'aujla-vip-backstage',
-    badge:       'Karan Aujla Concert',
+    theme:       'stage',
     title:       'VIP Backstage Pass',
     description: 'One night. One stage. Which song hits different? 300 fans have spoken.',
     responses:   300,
-    accent:      '#f59e0b',
-    bg:          '#1a0f00',
-    textColor:   '#fef3c7',
-    swatches:    ['#1a0f00', '#f59e0b', '#fef3c7'],
   },
 ];
 
@@ -91,7 +76,17 @@ export default function ThemesSection() {
         </h2>
 
         <div className="grid grid-cols-1 md:grid-cols-3" style={{ gap: '16px' }}>
-          {THEMES.map((t) => (
+          {THEMES.map((card) => {
+            const { label, tokens, accents } = THEME_REGISTRY[card.theme];
+            const t = {
+              ...card,
+              badge:     label,
+              accent:    accents[0],
+              bg:        tokens.bgPrimary,
+              textColor: tokens.textPrimary,
+              swatches:  [tokens.bgPrimary, accents[0], tokens.textPrimary],
+            };
+            return (
             <Link
               key={t.slug}
               href={`/f/${t.slug}`}
@@ -218,7 +213,8 @@ export default function ThemesSection() {
                 <ChevronRight size={12} />
               </div>
             </Link>
-          ))}
+            );
+          })}
         </div>
 
         <p

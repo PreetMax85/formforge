@@ -11,7 +11,7 @@ beforeEach(() => {
   };
 });
 
-const content = { title: 'T', description: null, theme: 'default' as const, thankYouTitle: null, thankYouMessage: null, fields: [] };
+const content = { title: 'T', description: null, theme: 'minimal' as const, themeSettings: { effect: true }, thankYouTitle: null, thankYouMessage: null, fields: [] };
 
 describe('draft mirror', () => {
   it('offers edits made on top of the current server revision', () => {

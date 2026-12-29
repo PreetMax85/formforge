@@ -6,8 +6,9 @@ import {
   ApiError,
   ConditionalLogicSchema,
   DraftContentSchema,
-  FORM_THEMES,
   findPublishProblems,
+  normalizeThemeKey,
+  parseThemeSettings,
   type DraftContent,
 } from '@repo/shared';
 import { diffDraftAgainstPublished } from './publishDiff';
@@ -22,9 +23,6 @@ export interface DraftView {
   slug:              string;
   status:            'draft' | 'published' | 'archived';
 }
-
-type Theme = typeof FORM_THEMES[number];
-const isTheme = (t: string): t is Theme => (FORM_THEMES as readonly string[]).includes(t);
 
 /**
  * Cleans conditional rules that DraftContentSchema would reject. Published
@@ -82,7 +80,8 @@ export async function buildDraftContentFromPublished(conn: DbOrTx, formId: strin
   const parsed = DraftContentSchema.safeParse({
     title:           form.title,
     description:     form.description,
-    theme:           isTheme(form.theme) ? form.theme : 'default',
+    theme:           normalizeThemeKey(form.theme),
+    themeSettings:   parseThemeSettings(form.themeSettings),
     thankYouTitle:   form.thankYouTitle,
     thankYouMessage: form.thankYouMessage,
     fields:          dropBrokenRules(mapped),
@@ -277,6 +276,7 @@ export async function publishDraft(
         title:           content.title,
         description:     content.description,
         theme:           content.theme,
+        themeSettings:   content.themeSettings,
         thankYouTitle:   content.thankYouTitle,
         thankYouMessage: content.thankYouMessage,
         status:          'published',

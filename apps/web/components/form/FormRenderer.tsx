@@ -2,18 +2,17 @@
 
 /**
  * ARCHITECTURAL RULE: This is the ONLY form renderer in the codebase.
- * Used in exactly two places:
- *   1. dashboard/forms/[id]/builder/page.tsx — mode='preview'
- *   2. f/[slug]/page.tsx                     — mode='live'
+ * Always rendered inside a ThemeStage (see components/theme/ThemedForm).
+ * mode='preview' never submits; mode='live' is the public form.
  * NEVER create a second renderer.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Eye } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { trpc } from '~/trpc/client';
 import { createFormStore } from '~/lib/store/formStore';
-import { resolveVisibleFieldGraph } from '@repo/shared';
+import { THEME_REGISTRY, normalizeThemeKey, resolveVisibleFieldGraph } from '@repo/shared';
 import { ProgressBar } from './ProgressBar';
 import { FormField } from './FormField';
 import { ThankYouScreen } from './ThankYouScreen';
@@ -21,12 +20,14 @@ import type { Field } from '~/lib/types/field';
 import type { Field as SharedField } from '@repo/shared';
 
 /* ── Types ────────────────────────────────────────────────────────── */
-interface FormConfig {
+export interface FormConfig {
   id:              string;
   slug:            string;
   title:           string;
   description:     string | null;
   theme:           string;
+  /** Raw `theme_settings`; NULL until a creator changes something. */
+  themeSettings?:  unknown;
   showProgressBar: boolean;
   requireEmail:    boolean;
   allowAnonymous:  boolean;
@@ -38,26 +39,34 @@ interface FormConfig {
 interface FormRendererProps {
   formConfig: FormConfig;
   mode:       'preview' | 'live';
+  /** Share of the form that is done, from 0 to 1. */
+  onProgress?:  (progress: number) => void;
+  /** Called once on submit, with the Submit button's position in the viewport. */
+  onSubmitted?: (from?: { x: number; y: number }) => void;
+}
+
+function isEmptyAnswer(answer: string | string[] | undefined): boolean {
+  return answer === undefined || answer === '' || answer === 'false' || (Array.isArray(answer) && answer.length === 0);
 }
 
 /* ── Slide animation variants ─────────────────────────────────────── */
 const slideVariants = {
   enter: (dir: 'forward' | 'backward') => ({
-    x:       dir === 'forward' ? 60 : -60,
+    x:       dir === 'forward' ? 24 : -24,
     opacity: 0,
   }),
   center: { x: 0, opacity: 1 },
   exit:   (dir: 'forward' | 'backward') => ({
-    x:       dir === 'forward' ? -60 : 60,
+    x:       dir === 'forward' ? -24 : 24,
     opacity: 0,
   }),
 };
 
 /**
  * Shared form renderer.
- * One question at a time, framer-motion slide transitions, full theme support.
+ * One question at a time, with framer-motion slide transitions.
  */
-export function FormRenderer({ formConfig, mode }: FormRendererProps) {
+export function FormRenderer({ formConfig, mode, onProgress, onSubmitted }: FormRendererProps) {
   // useMemo: store created ONCE per slug+mode — never recreated on re-render
   const useFormStore = useMemo(
     () => createFormStore(formConfig.slug, mode),
@@ -82,6 +91,8 @@ export function FormRenderer({ formConfig, mode }: FormRendererProps) {
   const [respondentEmail, setRespondentEmail] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
 
+  const submitRef = useRef<HTMLButtonElement>(null);
+
   /* Honeypot ref — bots fill this hidden input; humans never see it. */
   const hpRef = useRef<HTMLInputElement>(null);
 
@@ -98,9 +109,23 @@ export function FormRenderer({ formConfig, mode }: FormRendererProps) {
   const currentField = visibleFields[clampedStep] ?? null;
   const isLastStep   = clampedStep === totalSteps - 1;
   const progress     = useMemo(() => {
-    if (!visibleFields.length) return 100;
-    return Math.round((clampedStep / visibleFields.length) * 100);
-  }, [visibleFields.length, clampedStep]);
+    if (isSubmitted) return 1;
+    if (!visibleFields.length) return 0;
+    const answered = visibleFields.filter((f) => !isEmptyAnswer(answers[f.id])).length;
+    return Math.max(clampedStep, answered) / visibleFields.length;
+  }, [isSubmitted, visibleFields, answers, clampedStep]);
+
+  const onProgressRef = useRef(onProgress);
+  onProgressRef.current = onProgress;
+  useEffect(() => {
+    onProgressRef.current?.(progress);
+  }, [progress]);
+
+  function finish() {
+    const box = submitRef.current?.getBoundingClientRect();
+    setSubmitted();
+    onSubmitted?.(box && { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  }
 
   /* Clamp currentStep in the store when conditional logic shrinks visible fields */
   useEffect(() => {
@@ -112,7 +137,7 @@ export function FormRenderer({ formConfig, mode }: FormRendererProps) {
   /* Submit mutation — always called (hooks can't be conditional) */
   const submitMutation = trpc.responses.submit.useMutation({
     onSuccess: () => {
-      setSubmitted();
+      finish();
     },
     onError: (err) => {
       setFieldError(err.message);
@@ -124,13 +149,8 @@ export function FormRenderer({ formConfig, mode }: FormRendererProps) {
   function validateCurrentField(): boolean {
     if (!currentField) return true;
     const answer = answers[currentField.id];
-    const isEmpty =
-      answer === undefined ||
-      answer === '' ||
-      (Array.isArray(answer) && answer.length === 0) ||
-      answer === 'false';
 
-    if (currentField.required && isEmpty) {
+    if (currentField.required && isEmptyAnswer(answer)) {
       setFieldError('This field is required.');
       return false;
     }
@@ -197,19 +217,13 @@ export function FormRenderer({ formConfig, mode }: FormRendererProps) {
       // Preview mode: run full validation then show preview banner
       let hasError = false;
       for (const f of visibleFields) {
-        const answer = answers[f.id];
-        const isEmpty =
-          answer === undefined ||
-          answer === '' ||
-          (Array.isArray(answer) && answer.length === 0) ||
-          answer === 'false';
-        if (f.required && isEmpty) {
+        if (f.required && isEmptyAnswer(answers[f.id])) {
           setFieldError(`"${f.label}" is required.`);
           hasError = true;
           break;
         }
       }
-      if (!hasError) setSubmitted();
+      if (!hasError) finish();
       return;
     }
 
@@ -249,9 +263,14 @@ export function FormRenderer({ formConfig, mode }: FormRendererProps) {
   if (isSubmitted) {
     return (
       <ThankYouScreen
+        style={THEME_REGISTRY[normalizeThemeKey(formConfig.theme)].thankYouStyle}
         title={formConfig.thankYouTitle ?? 'Thank you!'}
         message={formConfig.thankYouMessage ?? 'Your response has been recorded.'}
-        onReset={mode === 'live' ? reset : undefined}
+        resetLabel={mode === 'live' ? 'Submit another response' : 'Start again'}
+        onReset={() => {
+          reset();
+          setRespondentEmail('');
+        }}
       />
     );
   }
@@ -259,67 +278,17 @@ export function FormRenderer({ formConfig, mode }: FormRendererProps) {
   /* ── Empty form ──────────────────────────────────────────────── */
   if (totalSteps === 0) {
     return (
-      <div
-        className="flex items-center justify-center min-h-screen"
-        style={{ color: 'var(--text-secondary)', fontFamily: "'JetBrains Mono', monospace", fontSize: '13px' }}
-      >
-        No fields in this form yet.
+      <div className="flex min-h-full items-center justify-center text-sm" style={{ color: 'var(--text-secondary)' }}>
+        This form has no questions yet.
       </div>
     );
   }
 
   /* ── Main render ─────────────────────────────────────────────── */
+  const labelId = currentField ? `question-${currentField.id}` : '';
+
   return (
-    <div
-      className="flex flex-col min-h-screen"
-      style={{ background: 'var(--bg-primary)', position: 'relative', zIndex: 1 }}
-    >
-      {/* Preview banner */}
-      {mode === 'preview' && (
-        <div
-          className="flex items-center justify-center gap-2 py-2"
-          style={{
-            background:  'rgba(86,156,214,0.1)',
-            borderBottom:'1px solid rgba(86,156,214,0.3)',
-            fontSize:    '11px',
-            color:       '#569cd6',
-            fontFamily:  "'JetBrains Mono', monospace",
-          }}
-        >
-          <Eye size={12} />
-          PREVIEW MODE — submissions are disabled
-        </div>
-      )}
-
-      {/* Form title + description header */}
-      <div style={{ padding: '32px 24px 0', maxWidth: '560px', margin: '0 auto', width: '100%' }}>
-        <h1
-          style={{
-            fontSize:    '26px',
-            fontWeight:  700,
-            color:       'var(--text-primary)',
-            fontFamily:  "'Space Grotesk', sans-serif",
-            lineHeight:  1.25,
-            margin:      0,
-          }}
-        >
-          {formConfig.title}
-        </h1>
-        {formConfig.description && (
-          <p
-            style={{
-              fontSize:    '13px',
-              color:       'var(--text-secondary)',
-              fontFamily:  "'Inter', sans-serif",
-              lineHeight:  1.5,
-              margin:      '8px 0 0',
-            }}
-          >
-            {formConfig.description}
-          </p>
-        )}
-      </div>
-
+    <div className="flex min-h-full flex-col items-center overflow-clip px-4 pb-8 pt-6 sm:px-6 sm:pb-12 sm:pt-[13vh]">
       {/* Honeypot anti-spam field — read via hpRef in handleSubmit. */}
       <input
         ref={hpRef}
@@ -331,34 +300,22 @@ export function FormRenderer({ formConfig, mode }: FormRendererProps) {
         style={{ display: 'none', position: 'absolute' }}
       />
 
-      {/* Progress bar */}
-      {formConfig.showProgressBar && (
-        <div style={{ padding: '16px 24px 0' }}>
-          <ProgressBar
-            progress={progress}
-            label={`${clampedStep + 1} of ${totalSteps}`}
-          />
-        </div>
-      )}
+      <div data-keep="column" className="ff-column flex w-full max-w-[560px] flex-col gap-3 sm:gap-10">
+        <header data-keep="card" className="ff-surface">
+          <h1 className="ff-title">{formConfig.title}</h1>
+          {formConfig.description && (
+            <p className="mt-2 text-sm leading-6" style={{ color: 'var(--text-secondary)' }}>{formConfig.description}</p>
+          )}
+          {formConfig.showProgressBar && (
+            <ProgressBar progress={progress} label={`Question ${clampedStep + 1} of ${totalSteps}`} />
+          )}
+        </header>
 
-      {/* Field area — centered, full remaining height */}
-      <div className="flex flex-col flex-1 items-center justify-center px-6 py-12">
-        <div style={{ width: '100%', maxWidth: '560px' }}>
+        <div data-keep="card" className="ff-surface">
+          <p className="mb-4 text-xs tabular-nums" style={{ color: 'var(--text-accent)' }}>
+            {clampedStep + 1} of {totalSteps}
+          </p>
 
-          {/* Step counter */}
-          <div
-            style={{
-              fontSize:    '12px',
-              color:       'var(--text-accent)',
-              fontFamily:  "'JetBrains Mono', monospace",
-              marginBottom:'20px',
-              letterSpacing:'0.08em',
-            }}
-          >
-            {String(clampedStep + 1).padStart(2, '0')} / {String(totalSteps).padStart(2, '0')}
-          </div>
-
-          {/* Animated field */}
           <AnimatePresence mode="wait" custom={direction}>
             {currentField && (
               <motion.div
@@ -370,158 +327,74 @@ export function FormRenderer({ formConfig, mode }: FormRendererProps) {
                 exit="exit"
                 transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
               >
-                {/* Label */}
-                <h2
-                  style={{
-                    fontSize:    '22px',
-                    fontWeight:  600,
-                    color:       'var(--text-primary)',
-                    fontFamily:  "'Space Grotesk', sans-serif",
-                    marginBottom:currentField.description ? '8px' : '24px',
-                    lineHeight:  1.3,
-                  }}
-                >
+                <h2 id={labelId} className="ff-question">
                   {currentField.label}
                   {currentField.required && (
-                    <span style={{ color: '#ef4444', marginLeft: '4px' }}>*</span>
+                    <span aria-hidden="true" className="ml-1" style={{ color: 'var(--danger)' }}>*</span>
                   )}
                 </h2>
-
-                {/* Description */}
                 {currentField.description && (
-                  <p
-                    style={{
-                      fontSize:    '14px',
-                      color:       'var(--text-secondary)',
-                      fontFamily:  "'Inter', sans-serif",
-                      marginBottom:'24px',
-                      lineHeight:  1.6,
-                    }}
-                  >
-                    {currentField.description}
-                  </p>
+                  <p className="mt-2 text-sm leading-6" style={{ color: 'var(--text-secondary)' }}>{currentField.description}</p>
                 )}
 
-                {/* Input */}
-                <FormField
-                  field={currentField as unknown as Field}
-                  value={answers[currentField.id] ?? (
-                    currentField.type === 'multi_select' ? [] : ''
-                  )}
-                  onChange={(val) => {
-                    setAnswer(currentField.id, val);
-                    setFieldError(null);
-                  }}
-                  error={fieldError ?? undefined}
-                />
+                <div className="mt-5">
+                  <FormField
+                    field={currentField}
+                    labelledBy={labelId}
+                    value={answers[currentField.id] ?? (currentField.type === 'multi_select' ? [] : '')}
+                    onChange={(val) => {
+                      setAnswer(currentField.id, val);
+                      setFieldError(null);
+                    }}
+                    error={fieldError ?? undefined}
+                  />
+                </div>
 
-                {/* Email collection on last step (if requireEmail) */}
                 {isLastStep && formConfig.requireEmail && (
-                  <div style={{ marginTop: '28px' }}>
-                    <label
-                      style={{
-                        display:     'block',
-                        fontSize:    '13px',
-                        color:       'var(--text-secondary)',
-                        fontFamily:  "'JetBrains Mono', monospace",
-                        marginBottom:'8px',
-                        letterSpacing:'0.04em',
-                      }}
-                    >
-                      YOUR EMAIL{' '}
-                      <span style={{ color: '#ef4444' }}>*</span>
+                  <div className="mt-7">
+                    <label htmlFor="respondent-email" className="mb-2 block text-sm" style={{ color: 'var(--text-secondary)' }}>
+                      Your email <span aria-hidden="true" style={{ color: 'var(--danger)' }}>*</span>
                     </label>
                     <input
+                      id="respondent-email"
                       type="email"
+                      autoComplete="email"
                       value={respondentEmail}
                       onChange={(e) => {
                         setRespondentEmail(e.target.value);
                         setEmailError(null);
                       }}
                       placeholder="you@example.com"
-                      style={{
-                        width:      '100%',
-                        padding:    '12px 16px',
-                        background: 'var(--bg-secondary)',
-                        border:     `1px solid ${emailError ? '#ef4444' : 'var(--border)'}`,
-                        color:      'var(--text-primary)',
-                        fontSize:   '15px',
-                        fontFamily: "'Inter', sans-serif",
-                        outline:    'none',
-                      }}
-                      onFocus={(e) => { e.currentTarget.style.borderColor = 'var(--text-accent)'; }}
-                      onBlur={(e)  => { e.currentTarget.style.borderColor = emailError ? '#ef4444' : 'var(--border)'; }}
+                      className="ff-input"
+                      aria-invalid={emailError ? true : undefined}
                     />
-                    {emailError && (
-                      <p style={{ marginTop: '6px', fontSize: '12px', color: '#ef4444', fontFamily: "'JetBrains Mono', monospace" }}>
-                        {emailError}
-                      </p>
-                    )}
+                    {emailError && <p role="alert" className="ff-error">{emailError}</p>}
                   </div>
                 )}
               </motion.div>
             )}
           </AnimatePresence>
 
-          {/* Navigation */}
-          <div className="flex items-center gap-3" style={{ marginTop: '36px' }}>
-            {/* Prev */}
+          <div className="mt-8 flex items-center gap-3">
             {clampedStep > 0 && (
-              <button
-                onClick={handlePrev}
-                className="flex items-center gap-1.5"
-                style={{
-                  padding:    '10px 18px',
-                  background: 'transparent',
-                  border:     '1px solid var(--border)',
-                  color:      'var(--text-secondary)',
-                  fontSize:   '14px',
-                  fontFamily: "'Inter', sans-serif",
-                  cursor:     'pointer',
-                  transition: 'border-color 0.15s, color 0.15s',
-                }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--text-accent)';
-                  (e.currentTarget as HTMLButtonElement).style.color = 'var(--text-primary)';
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--border)';
-                  (e.currentTarget as HTMLButtonElement).style.color = 'var(--text-secondary)';
-                }}
-              >
-                <ChevronLeft size={16} />
+              <button type="button" onClick={handlePrev} className="ff-button-quiet">
+                <ChevronLeft size={16} aria-hidden="true" />
                 Back
               </button>
             )}
-
-            {/* Next / Submit */}
             <button
+              type="button"
+              ref={submitRef}
               onClick={handleNext}
               disabled={isSubmitting}
-              className="flex items-center gap-1.5 ml-auto"
-              style={{
-                padding:    '10px 24px',
-                background: isSubmitting ? 'var(--border)' : 'var(--text-accent)',
-                border:     '1px solid var(--text-accent)',
-                color:      isSubmitting ? 'var(--text-secondary)' : '#0e0e0e',
-                fontSize:   '14px',
-                fontWeight: 600,
-                fontFamily: "'Inter', sans-serif",
-                cursor:     isSubmitting ? 'not-allowed' : 'pointer',
-                transition: 'opacity 0.15s',
-                opacity:    isSubmitting ? 0.7 : 1,
-              }}
+              className="ff-button ml-auto"
             >
-              {isSubmitting
-                ? 'Submitting...'
-                : isLastStep
-                ? 'Submit'
-                : (
-                  <>
-                    Next
-                    <ChevronRight size={16} />
-                  </>
-                )}
+              {isSubmitting ? 'Submitting...' : isLastStep ? 'Submit' : (
+                <>
+                  Next
+                  <ChevronRight size={16} aria-hidden="true" />
+                </>
+              )}
             </button>
           </div>
         </div>
