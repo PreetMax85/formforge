@@ -317,49 +317,54 @@ export default function FormOverviewPage({
 
         {/* Actions */}
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => setQrOpen(true)}
-            className="flex items-center gap-1.5"
-            style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize:   '11px',
-              color:      '#9ca3af',
-              background: 'transparent',
-              border:     '1px solid #3c3c3c',
-              padding:    '6px 12px',
-              cursor:     'pointer',
-              transition: 'color 0.15s, border-color 0.15s',
-            }}
-            onMouseEnter={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.borderColor = '#569cd6';
-              (e.currentTarget as HTMLButtonElement).style.color = '#569cd6';
-            }}
-            onMouseLeave={(e) => {
-              (e.currentTarget as HTMLButtonElement).style.borderColor = '#3c3c3c';
-              (e.currentTarget as HTMLButtonElement).style.color = '#9ca3af';
-            }}
-          >
-            <QrCode size={12} />
-            QR Code
-          </button>
+          {/* A form that was never published has no link worth handing out. */}
+          {form.publishedAt && (
+            <>
+              <button
+                onClick={() => setQrOpen(true)}
+                className="flex items-center gap-1.5"
+                style={{
+                  fontFamily: "'JetBrains Mono', monospace",
+                  fontSize:   '11px',
+                  color:      '#9ca3af',
+                  background: 'transparent',
+                  border:     '1px solid #3c3c3c',
+                  padding:    '6px 12px',
+                  cursor:     'pointer',
+                  transition: 'color 0.15s, border-color 0.15s',
+                }}
+                onMouseEnter={(e) => {
+                  (e.currentTarget as HTMLButtonElement).style.borderColor = '#569cd6';
+                  (e.currentTarget as HTMLButtonElement).style.color = '#569cd6';
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLButtonElement).style.borderColor = '#3c3c3c';
+                  (e.currentTarget as HTMLButtonElement).style.color = '#9ca3af';
+                }}
+              >
+                <QrCode size={12} />
+                QR Code
+              </button>
 
-          <button
-            onClick={copyLink}
-            className="flex items-center gap-1.5"
-            style={{
-              fontFamily: "'JetBrains Mono', monospace",
-              fontSize:   '11px',
-              color:      copied ? '#4ec9b0' : '#9ca3af',
-              background: 'transparent',
-              border:     '1px solid #3c3c3c',
-              padding:    '6px 12px',
-              cursor:     'pointer',
-              transition: 'color 0.15s',
-            }}
-          >
-            {copied ? <CheckCircle size={12} /> : <Copy size={12} />}
-            {copied ? 'Copied!' : 'Copy link'}
-          </button>
+              <button
+                onClick={copyLink}
+                className="flex items-center gap-1.5"
+                style={{
+                  fontFamily: "'JetBrains Mono', monospace",
+                  fontSize:   '11px',
+                  color:      copied ? '#4ec9b0' : '#9ca3af',
+                  background: 'transparent',
+                  border:     '1px solid #3c3c3c',
+                  padding:    '6px 12px',
+                  cursor:     'pointer',
+                  transition: 'color 0.15s',
+                }}
+              >
+                {copied ? <CheckCircle size={12} /> : <Copy size={12} />}
+                {copied ? 'Copied!' : 'Copy link'}
+              </button>
+            </>
+          )}
 
           {form.status === 'published' && (
             <Link
