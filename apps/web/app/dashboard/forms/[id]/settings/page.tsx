@@ -1,16 +1,12 @@
 'use client';
 
-import { use, useState, useEffect, useRef } from 'react';
+import { use, useState, useEffect } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { trpc } from '~/trpc/client';
-import { DRAFT_TEXT_LIMITS, THEME_KEYS, THEME_REGISTRY } from '@repo/shared';
-import type { DraftContent } from '@repo/shared';
 import { Save, AlertCircle } from 'lucide-react';
 import LoadingScreen from '~/components/shared/LoadingScreen';
 import { useDelayedLoading } from '~/lib/hooks/useDelayedLoading';
 import { toast } from 'sonner';
-import { useDraft } from '~/lib/draft/useDraft';
-import type { SaveStatus } from '~/lib/draft/saveController';
 
 /* ── Shared input styles ──────────────────────────────────────────── */
 const INPUT: CSSProperties = {
@@ -69,39 +65,11 @@ function FieldRow({
   children: ReactNode;
 }) {
   return (
-    <div
-      style={{
-        display:             'grid',
-        gridTemplateColumns: '200px 1fr',
-        gap:                 '16px',
-        alignItems:          'start',
-        padding:             '12px 0',
-        borderBottom:        '1px solid #2a2a2a',
-      }}
-    >
+    // Label beside the control on wide screens, above it on phones.
+    <div className="grid grid-cols-1 items-start gap-2 border-b border-[#2a2a2a] py-3 sm:grid-cols-[200px_minmax(0,1fr)] sm:gap-4">
       <div>
-        <p
-          style={{
-            fontFamily: "'Inter', sans-serif",
-            fontSize:   '13px',
-            color:      '#d4d4d4',
-            marginBottom: hint ? '3px' : '0',
-          }}
-        >
-          {label}
-        </p>
-        {hint && (
-          <p
-            style={{
-              fontFamily: "'Inter', sans-serif",
-              fontSize:   '11px',
-              color:      '#4b5563',
-              lineHeight: 1.4,
-            }}
-          >
-            {hint}
-          </p>
-        )}
+        <p className="text-[13px] text-[#d4d4d4]">{label}</p>
+        {hint && <p className="mt-0.5 text-[11px] leading-snug text-[#8b8b94]">{hint}</p>}
       </div>
       <div>{children}</div>
     </div>
@@ -163,50 +131,6 @@ function Toggle({
   );
 }
 
-/* ── Draft helper text ────────────────────────────────────────────── */
-/** One muted line under a section that edits draft content. */
-function DraftNote() {
-  return (
-    <p
-      style={{
-        fontFamily: "'Inter', sans-serif",
-        fontSize:   '11px',
-        color:      '#4b5563',
-        lineHeight: 1.4,
-        marginTop:  '12px',
-      }}
-    >
-      Changes here go live when you publish.
-    </p>
-  );
-}
-
-/** The five content fields this page edits, as the form inputs hold them. */
-interface SettingsContent {
-  title:           string;
-  description:     string;
-  theme:           string;
-  thankYouTitle:   string;
-  thankYouMessage: string;
-}
-
-/** Turns a draft's content into the strings the inputs hold (null becomes ''). */
-function toSettingsContent(c: DraftContent): SettingsContent {
-  return {
-    title:           c.title,
-    description:     c.description ?? '',
-    theme:           c.theme,
-    thankYouTitle:   c.thankYouTitle ?? '',
-    thankYouMessage: c.thankYouMessage ?? '',
-  };
-}
-
-/** Shown when a draft save did not finish and the hook has no message of its own. */
-const SAVE_FALLBACK: Partial<Record<SaveStatus, string>> = {
-  conflict: 'This form was changed in another tab. Reload to see the latest.',
-  offline:  "You're offline. Your changes are kept here and will save when you reconnect.",
-};
-
 /* ── Page ─────────────────────────────────────────────────────────── */
 export default function FormSettingsPage({
   params,
@@ -218,47 +142,23 @@ export default function FormSettingsPage({
   const formQuery = trpc.forms.byId.useQuery({ id: formId });
   const form = formQuery.data?.data;
 
-  // Title, description, theme and the thank-you screen live in the draft;
-  // forms.update only takes the operational settings.
-  const draft = useDraft(formId);
-  // The latest hook state, for reading after an await (a closure would be stale).
-  const draftRef = useRef(draft);
-  useEffect(() => { draftRef.current = draft; }, [draft]);
-  // The content values last known to be in the draft. Only inputs that differ
-  // from this are written back, so an untouched field can never overwrite a
-  // newer edit made elsewhere.
-  const savedContentRef = useRef<SettingsContent | null>(null);
-
   /* ── Local form state ────────────────────────────────────────── */
-  const [title,           setTitle]           = useState('');
-  const [description,     setDescription]     = useState('');
   const [slug,            setSlug]            = useState('');
-  const [theme,           setTheme]           = useState('minimal');
   const [visibility,      setVisibility]      = useState<'public' | 'unlisted'>('unlisted');
   const [showProgressBar, setShowProgressBar] = useState(true);
   const [notifyCreator,   setNotifyCreator]   = useState(true);
-  const [thankYouTitle,   setThankYouTitle]   = useState('');
-  const [thankYouMessage, setThankYouMessage] = useState('');
   const [maxResponses,    setMaxResponses]    = useState('');
   const [expiresAt,       setExpiresAt]       = useState('');
   const [isDirty,         setIsDirty]         = useState(false);
 
-  /* Hydrate once, when both the form and its draft have loaded. */
+  /* Hydrate once, when the form has loaded. */
   const [hydrated, setHydrated] = useState(false);
-  const draftContent = draft.content;
   useEffect(() => {
-    if (form && draftContent && !hydrated) {
-      const content = toSettingsContent(draftContent);
-      savedContentRef.current = content;
-      setTitle(content.title);
-      setDescription(content.description);
+    if (form && !hydrated) {
       setSlug((form.slug ?? '').toLowerCase());
-      setTheme(content.theme);
       setVisibility((form.visibility as 'public' | 'unlisted') ?? 'unlisted');
       setShowProgressBar(form.showProgressBar ?? true);
       setNotifyCreator(form.notifyCreator ?? true);
-      setThankYouTitle(content.thankYouTitle);
-      setThankYouMessage(content.thankYouMessage);
       setMaxResponses(form.maxResponses != null ? String(form.maxResponses) : '');
       setExpiresAt(
         form.expiresAt
@@ -267,7 +167,7 @@ export default function FormSettingsPage({
       );
       setHydrated(true);
     }
-  }, [form, draftContent, hydrated]);
+  }, [form, hydrated]);
 
   /* Mark dirty on any change */
   function markDirty() { setIsDirty(true); }
@@ -284,47 +184,8 @@ export default function FormSettingsPage({
     onError: (err) => toast.error(err.message),
   });
 
-  const [isSavingDraft, setIsSavingDraft] = useState(false);
-  const saveBusy = isSavingDraft || updateMutation.isPending;
-
-  /** Saves the draft content first, then the operational settings. */
-  async function handleSave() {
-    if (saveBusy) return;
-    const base = savedContentRef.current;
-    if (!base) return; // not hydrated yet: nothing on screen to save
-    const edited: SettingsContent = { title, description, theme, thankYouTitle, thankYouMessage };
-    const changed = (Object.keys(edited) as (keyof SettingsContent)[])
-      .some((key) => edited[key] !== base[key]);
-
-    if (changed) {
-      // Only the inputs the user changed go into the draft, so an untouched
-      // field never overwrites the draft's current value.
-      draft.update((c) => ({
-        ...c,
-        ...(edited.title !== base.title ? { title: edited.title } : {}),
-        ...(edited.description !== base.description
-          ? { description: edited.description || null } : {}),
-        ...(edited.theme !== base.theme
-          ? { theme: edited.theme as DraftContent['theme'] } : {}),
-        ...(edited.thankYouTitle !== base.thankYouTitle
-          ? { thankYouTitle: edited.thankYouTitle || null } : {}),
-        ...(edited.thankYouMessage !== base.thankYouMessage
-          ? { thankYouMessage: edited.thankYouMessage || null } : {}),
-      }));
-      setIsSavingDraft(true);
-      let flushed: SaveStatus;
-      try {
-        flushed = await draft.flushNow();
-      } finally {
-        setIsSavingDraft(false);
-      }
-      if (flushed !== 'saved') {
-        toast.error(draftRef.current.statusMessage ?? SAVE_FALLBACK[flushed] ?? "Couldn't save.");
-        return;
-      }
-      savedContentRef.current = edited;
-    }
-
+  function handleSave() {
+    if (updateMutation.isPending) return;
     updateMutation.mutate({
       id:             formId,
       slug:           slug.length >= 3 ? slug.toLowerCase() : undefined,
@@ -336,12 +197,10 @@ export default function FormSettingsPage({
     });
   }
 
-  // A draft that has not arrived yet, without an error, is still loading, not missing.
-  const loading = formQuery.isLoading || draft.isLoading || (draft.content === null && !draft.error);
-  const showLoading = useDelayedLoading(loading);
+  const showLoading = useDelayedLoading(formQuery.isLoading);
 
   /* ── 4-state pattern: loading, error, empty, success ─────────── */
-  if (loading) {
+  if (formQuery.isLoading) {
     if (!showLoading) return null;
     return (
       <div style={{ padding: '24px' }}>
@@ -350,64 +209,28 @@ export default function FormSettingsPage({
     );
   }
 
-  const loadError = formQuery.error?.message ?? (draft.content === null ? draft.error : null);
-  if (loadError) {
+  if (formQuery.error) {
     return (
-      <div
-        className="flex items-center gap-2"
-        style={{ padding: '24px', color: '#ef4444', fontFamily: "'JetBrains Mono', monospace", fontSize: '12px' }}
-      >
-        <AlertCircle size={14} />
-        {loadError}
+      <div className="flex items-center gap-2 text-sm text-red-400" style={{ padding: '24px' }}>
+        <AlertCircle size={14} aria-hidden="true" />
+        {formQuery.error.message}
       </div>
     );
   }
 
-  if (!form || !draft.content) {
-    return (
-      <div
-        style={{
-          padding:    '24px',
-          fontFamily: "'JetBrains Mono', monospace",
-          fontSize:   '12px',
-          color:      '#4b5563',
-        }}
-      >
-        Form not found in scene.
-      </div>
-    );
+  if (!form) {
+    return <div className="text-sm text-[#9ca3af]" style={{ padding: '24px' }}>Form not found.</div>;
   }
 
   /* ── Render ──────────────────────────────────────────────────── */
   return (
     <div style={{ padding: '24px', maxWidth: '800px' }}>
 
-      {/* ── Basic info ───────────────────────────────────────────── */}
-      <Section title="Basic Info">
-        <FieldRow label="Form Title" hint="Displayed at the top of your published form.">
-          <input
-            style={INPUT}
-            value={title}
-            maxLength={DRAFT_TEXT_LIMITS.title}
-            onChange={(e) => { setTitle(e.target.value); markDirty(); }}
-            onFocus={(e) => (e.currentTarget.style.borderColor = '#569cd6')}
-            onBlur={(e)  => (e.currentTarget.style.borderColor = '#3c3c3c')}
-            placeholder="My Form"
-          />
-        </FieldRow>
+      <p className="mb-4 text-[13px] text-[#9ca3af]">
+        The title, questions, theme and thank-you screen are edited in the builder.
+      </p>
 
-        <FieldRow label="Description" hint="Optional subtitle shown below the title.">
-          <textarea
-            style={{ ...INPUT, minHeight: '80px', resize: 'vertical' }}
-            value={description}
-            maxLength={DRAFT_TEXT_LIMITS.description}
-            onChange={(e) => { setDescription(e.target.value); markDirty(); }}
-            onFocus={(e) => (e.currentTarget.style.borderColor = '#569cd6')}
-            onBlur={(e)  => (e.currentTarget.style.borderColor = '#3c3c3c')}
-            placeholder="What this form is about..."
-          />
-        </FieldRow>
-
+      <Section title="Sharing">
         <FieldRow label="URL Slug" hint="formforge.jdevs.codes/f/[slug] — lowercase letters, numbers, hyphens only.">
           <div style={{ display: 'flex', alignItems: 'center', gap: '0' }}>
             <span
@@ -437,28 +260,6 @@ export default function FormSettingsPage({
             />
           </div>
         </FieldRow>
-        <DraftNote />
-      </Section>
-
-      {/* ── Appearance ───────────────────────────────────────────── */}
-      <Section title="Appearance">
-        <FieldRow label="Theme" hint="Visual style applied to your public form.">
-          <div className="flex flex-wrap gap-2">
-            {THEME_KEYS.map((t) => (
-              <button
-                key={t}
-                type="button"
-                aria-pressed={theme === t}
-                onClick={() => { setTheme(t); markDirty(); }}
-                className="border border-[#3c3c3c] px-3 py-1.5 text-xs text-[#9ca3af] hover:text-white aria-pressed:border-[#569cd6] aria-pressed:text-white"
-              >
-                {THEME_REGISTRY[t].label}
-              </button>
-            ))}
-          </div>
-        </FieldRow>
-        <DraftNote />
-
         <FieldRow label="Visibility" hint="Public forms appear on the Explore page.">
           <div className="flex gap-2">
             {(['public', 'unlisted'] as const).map((v) => (
@@ -527,34 +328,6 @@ export default function FormSettingsPage({
         </FieldRow>
       </Section>
 
-      {/* ── Thank You Screen ─────────────────────────────────────── */}
-      <Section title="Thank You Screen">
-        <FieldRow label="Headline" hint="Shown after a successful submission.">
-          <input
-            style={INPUT}
-            value={thankYouTitle}
-            maxLength={DRAFT_TEXT_LIMITS.thankYouTitle}
-            onChange={(e) => { setThankYouTitle(e.target.value); markDirty(); }}
-            onFocus={(e) => (e.currentTarget.style.borderColor = '#569cd6')}
-            onBlur={(e)  => (e.currentTarget.style.borderColor = '#3c3c3c')}
-            placeholder="Thank you!"
-          />
-        </FieldRow>
-
-        <FieldRow label="Message" hint="Supporting text below the headline.">
-          <textarea
-            style={{ ...INPUT, minHeight: '80px', resize: 'vertical' }}
-            value={thankYouMessage}
-            maxLength={DRAFT_TEXT_LIMITS.thankYouMessage}
-            onChange={(e) => { setThankYouMessage(e.target.value); markDirty(); }}
-            onFocus={(e) => (e.currentTarget.style.borderColor = '#569cd6')}
-            onBlur={(e)  => (e.currentTarget.style.borderColor = '#3c3c3c')}
-            placeholder="Your response has been recorded."
-          />
-        </FieldRow>
-        <DraftNote />
-      </Section>
-
       {/* ── Save bar ─────────────────────────────────────────────── */}
       <div
         style={{
@@ -593,23 +366,23 @@ export default function FormSettingsPage({
 
         <button
           onClick={handleSave}
-          disabled={!isDirty || saveBusy}
+          disabled={!isDirty || updateMutation.isPending}
           className="flex items-center gap-2"
           style={{
             fontFamily:  "'JetBrains Mono', monospace",
             fontSize:    '12px',
             fontWeight:  700,
             letterSpacing:'0.06em',
-            color:       !isDirty || saveBusy ? '#4b5563' : '#0e0e0e',
-            background:  !isDirty || saveBusy ? '#2a2a2a' : '#569cd6',
+            color:       !isDirty || updateMutation.isPending ? '#4b5563' : '#0e0e0e',
+            background:  !isDirty || updateMutation.isPending ? '#2a2a2a' : '#569cd6',
             border:      '1px solid #569cd6',
             padding:     '7px 20px',
-            cursor:      !isDirty || saveBusy ? 'not-allowed' : 'pointer',
+            cursor:      !isDirty || updateMutation.isPending ? 'not-allowed' : 'pointer',
             transition:  'all 0.15s',
           }}
         >
           <Save size={12} />
-          {saveBusy ? 'SAVING...' : 'SAVE SETTINGS'}
+          {updateMutation.isPending ? 'SAVING...' : 'SAVE SETTINGS'}
         </button>
       </div>
     </div>

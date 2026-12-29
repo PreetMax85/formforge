@@ -7,6 +7,8 @@ import { EFFECTS, createEffectEngine, type EffectEngine, type Point, type Rect }
 export interface ThemeStageHandle {
   /** Plays the finale from a point in viewport coordinates (the Submit button). */
   playFinale(from?: Point): void;
+  /** Returns to the ambient effect, so the finale can be watched again. */
+  resetFinale(): void;
 }
 
 interface ThemeStageProps {
@@ -122,6 +124,9 @@ export default function ThemeStage({ theme, settings, progress, children, ref }:
   }, [accent]);
 
   useImperativeHandle(ref, () => ({
+    resetFinale() {
+      engineRef.current?.resetFinale();
+    },
     playFinale(from) {
       const box = rootRef.current?.getBoundingClientRect();
       if (!box) return;
@@ -136,7 +141,7 @@ export default function ThemeStage({ theme, settings, progress, children, ref }:
       ref={rootRef}
       data-theme={theme}
       data-scheme={THEME_REGISTRY[theme].scheme}
-      className="ff-stage relative isolate h-full w-full overflow-hidden"
+      className="ff-stage @container relative isolate h-full w-full overflow-hidden"
       style={themeCssVariables(theme, accent)}
     >
       {factory && (

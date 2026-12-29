@@ -122,15 +122,7 @@
   }
 }
 
-/* ── Builder Inspector alternating property rows ──────────────────── */
-.prop-row:nth-child(even) {
-  background: #252526;
-}
-.prop-row:nth-child(odd) {
-  background: #1e1e1e;
-}
-
-/* ── Console LIVE pulse dot ─────────────────────────────────────── */
+/* ── Live indicator pulse ─────────────────────────────────────────── */
 @keyframes pulse-live {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.3; }
@@ -149,7 +141,7 @@
 }
 
 
-/* ── Game Engine Inspector CSS variables (:root = dashboard always) ─── */
+/* ── Dashboard colours (:root = everything outside a themed form) ─── */
 :root {
   --bg-primary:      #1e1e1e;
   --bg-secondary:    #252526;
@@ -177,6 +169,7 @@
 /* ── Public forms. Colours come from themeCssVariables on the stage. ── */
 
 .ff-stage {
+  container: ff-stage / inline-size;
   background:  var(--bg-primary);
   color:       var(--text-primary);
   font-family: var(--form-body);
@@ -188,7 +181,7 @@
 /* A soft wash of the page colour behind the words: invisible on the plain
    background, it only quietens the effect directly behind the form. */
 .ff-column { position: relative; }
-@media (min-width: 640px) {
+@container ff-stage (min-width: 640px) {
   .ff-column::before {
     content:        "";
     position:       absolute;
@@ -199,7 +192,7 @@
   }
 }
 /* On phones each block is a card, and particles flow around it. */
-@media (max-width: 639px) {
+@container ff-stage (max-width: 639px) {
   .ff-surface {
     background:    color-mix(in srgb, var(--bg-primary) 92%, transparent);
     border:        1px solid var(--border-subtle);
@@ -283,6 +276,63 @@
 .ff-button:disabled { cursor: progress; filter: saturate(0.5) brightness(0.9); }
 .ff-button-quiet { background: var(--bg-primary); border-color: var(--border); color: var(--text-secondary); font-weight: 500; }
 .ff-button-quiet:hover { border-color: var(--text-accent); color: var(--text-primary); }
+
+/* ── Builder canvas. The same theme variables, editable in place. ─── */
+.ff-block {
+  background:    color-mix(in srgb, var(--bg-primary) 92%, transparent);
+  border:        1px solid var(--border-subtle);
+  border-radius: calc(var(--form-radius) + 6px);
+  padding:       20px;
+}
+.ff-block[data-selected="true"] { border-color: var(--text-accent); box-shadow: 0 0 0 1px var(--text-accent); }
+.ff-muted { color: var(--text-secondary); }
+.ff-edit {
+  display:       block;
+  width:         100%;
+  resize:        none;
+  overflow:      hidden;
+  background:    transparent;
+  border-radius: 4px;
+}
+.ff-edit::placeholder, .ff-option input::placeholder { color: var(--placeholder); }
+.ff-edit:hover { background: color-mix(in srgb, var(--text-primary) 5%, transparent); }
+.ff-edit:focus { outline: 2px solid var(--text-accent); outline-offset: 2px; }
+.ff-option {
+  display:       flex;
+  align-items:   center;
+  gap:           12px;
+  padding:       0 12px;
+  background:    var(--bg-secondary);
+  border:        1px solid var(--border);
+  border-radius: var(--form-radius);
+}
+.ff-option:focus-within { border-color: var(--text-accent); box-shadow: 0 0 0 1px var(--text-accent); }
+/* The row shows the focus, so the input inside does not draw a second ring. */
+.ff-stage .ff-option input:focus-visible { outline: none; }
+.ff-mark.ff-round { border-radius: 50%; }
+.ff-icon { display: inline-flex; height: 28px; width: 28px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 6px; color: var(--text-secondary); }
+.ff-icon:hover:not(:disabled) { background: var(--bg-tertiary); color: var(--text-primary); }
+.ff-icon:disabled { opacity: 0.35; }
+.ff-link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 500; color: var(--text-accent); }
+.ff-kbd { border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; font-size: 11px; }
+/* Block tools stay out of the way until the block is in use. Touch screens have no hover. */
+@media (hover: hover) {
+  .ff-tools { opacity: 0; transition: opacity 0.15s; }
+  .ff-block:hover .ff-tools, .ff-block:focus-within .ff-tools, .ff-block[data-selected="true"] .ff-tools { opacity: 1; }
+}
+.ff-gap { display: flex; height: 16px; align-items: center; justify-content: center; }
+.ff-gap button {
+  display: flex; height: 24px; width: 24px; align-items: center; justify-content: center;
+  border-radius: 50%; border: 1px solid var(--border); background: var(--bg-primary); color: var(--text-primary);
+}
+@media (hover: hover) {
+  .ff-gap button { opacity: 0; }
+  .ff-gap:hover button, .ff-gap button:focus-visible { opacity: 1; }
+}
+/* A question type in the empty canvas or the add menu. */
+.ff-pick { display: flex; width: 100%; align-items: flex-start; gap: 10px; border-radius: 8px; padding: 8px; text-align: left; border-color: var(--border-subtle, #34343c); }
+.ff-pick:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.ff-menu { --text-secondary: #a9a9b4; }
 
 /* ── Thank-you arrivals ───────────────────────────────────────────── */
 .ff-thanks-title { font-family: var(--form-display); font-size: 2rem; font-weight: 650; line-height: 1.2; max-width: 100%; overflow-wrap: anywhere; }
