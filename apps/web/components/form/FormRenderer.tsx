@@ -39,6 +39,11 @@ export interface FormConfig {
 interface FormRendererProps {
   formConfig: FormConfig;
   mode:       'preview' | 'live';
+  /**
+   * Inside another page: headings start a level lower, and Enter only advances
+   * while focus is in the form.
+   */
+  embedded?:    boolean;
   /** Share of the form that is done, from 0 to 1. */
   onProgress?:  (progress: number) => void;
   /** Called once on submit, with the Submit button's position in the viewport. */
@@ -66,7 +71,10 @@ const slideVariants = {
  * Shared form renderer.
  * One question at a time, with framer-motion slide transitions.
  */
-export function FormRenderer({ formConfig, mode, onProgress, onSubmitted }: FormRendererProps) {
+export function FormRenderer({ formConfig, mode, embedded = false, onProgress, onSubmitted }: FormRendererProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const Title = embedded ? 'h2' : 'h1';
+  const Question = embedded ? 'h3' : 'h2';
   // useMemo: store created ONCE per slug+mode — never recreated on re-render
   const useFormStore = useMemo(
     () => createFormStore(formConfig.slug, mode),
@@ -204,12 +212,13 @@ export function FormRenderer({ formConfig, mode, onProgress, onSubmitted }: Form
       // Leave Enter alone where it already means something: new lines,
       // pressing a button or link, opening a select.
       if (tag === 'textarea' || tag === 'button' || tag === 'a' || tag === 'select') return;
+      if (embedded && !rootRef.current?.contains(e.target as Node)) return;
       e.preventDefault();
       handleNextRef.current();
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [embedded]);
 
   /* ── Submit ──────────────────────────────────────────────────── */
   function handleSubmit() {
@@ -267,6 +276,7 @@ export function FormRenderer({ formConfig, mode, onProgress, onSubmitted }: Form
         title={formConfig.thankYouTitle ?? 'Thank you!'}
         message={formConfig.thankYouMessage ?? 'Your response has been recorded.'}
         resetLabel={mode === 'live' ? 'Submit another response' : 'Start again'}
+        headingLevel={embedded ? 2 : 1}
         onReset={() => {
           reset();
           setRespondentEmail('');
@@ -288,7 +298,7 @@ export function FormRenderer({ formConfig, mode, onProgress, onSubmitted }: Form
   const labelId = currentField ? `question-${currentField.id}` : '';
 
   return (
-    <div className="flex min-h-full flex-col items-center overflow-clip px-4 pb-8 pt-6 @min-[640px]:px-6 @min-[640px]:pb-12 @min-[640px]:pt-[13vh]">
+    <div ref={rootRef} className="flex min-h-full flex-col items-center overflow-clip px-4 pb-8 pt-6 @min-[640px]:px-6 @min-[640px]:pb-12 @min-[640px]:pt-[13vh]">
       {/* Honeypot anti-spam field — read via hpRef in handleSubmit. */}
       <input
         ref={hpRef}
@@ -302,7 +312,7 @@ export function FormRenderer({ formConfig, mode, onProgress, onSubmitted }: Form
 
       <div data-keep="column" className="ff-column flex w-full max-w-[560px] flex-col gap-3 @min-[640px]:gap-10">
         <header data-keep="card" className="ff-surface">
-          <h1 className="ff-title">{formConfig.title}</h1>
+          <Title className="ff-title">{formConfig.title}</Title>
           {formConfig.description && (
             <p className="mt-2 text-sm leading-6" style={{ color: 'var(--text-secondary)' }}>{formConfig.description}</p>
           )}
@@ -327,12 +337,12 @@ export function FormRenderer({ formConfig, mode, onProgress, onSubmitted }: Form
                 exit="exit"
                 transition={{ duration: 0.22, ease: [0.32, 0.72, 0, 1] }}
               >
-                <h2 id={labelId} className="ff-question">
+                <Question id={labelId} className="ff-question">
                   {currentField.label}
                   {currentField.required && (
                     <span aria-hidden="true" className="ml-1" style={{ color: 'var(--danger)' }}>*</span>
                   )}
-                </h2>
+                </Question>
                 {currentField.description && (
                   <p className="mt-2 text-sm leading-6" style={{ color: 'var(--text-secondary)' }}>{currentField.description}</p>
                 )}

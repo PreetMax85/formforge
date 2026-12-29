@@ -8,10 +8,13 @@ import ThemeStage, { type ThemeStageHandle } from './ThemeStage';
 interface ThemedFormProps {
   formConfig: FormConfig;
   mode:       'preview' | 'live';
+  /** Set when the form sits inside another page rather than being the page. */
+  embedded?:  boolean;
+  onProgress?: (progress: number) => void;
 }
 
 /** A form on its theme's stage, with the effect following the respondent. */
-export default function ThemedForm({ formConfig, mode }: ThemedFormProps) {
+export default function ThemedForm({ formConfig, mode, embedded, onProgress }: ThemedFormProps) {
   const stageRef = useRef<ThemeStageHandle>(null);
   const [progress, setProgress] = useState(0);
   const theme = normalizeThemeKey(formConfig.theme);
@@ -21,7 +24,8 @@ export default function ThemedForm({ formConfig, mode }: ThemedFormProps) {
       <FormRenderer
         formConfig={formConfig}
         mode={mode}
-        onProgress={setProgress}
+        embedded={embedded}
+        onProgress={(next) => { setProgress(next); onProgress?.(next); }}
         onSubmitted={(from) => stageRef.current?.playFinale(from)}
       />
     </ThemeStage>
