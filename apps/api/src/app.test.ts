@@ -32,7 +32,8 @@ const seededForm = {
   slug:            'samurai-oath',
   status:          'published' as const,
   visibility:      'public' as const,
-  theme:           'ghost-of-tsushima',
+  theme:           'blossom',
+  themeSettings:   { accent: '#c4b2f0', effect: false },
   allowAnonymous:  true,
   requireEmail:    false,
   showProgressBar: true,
@@ -67,7 +68,7 @@ const seededField = {
 
 /** Every form property read by apps/web/app/f/[slug]/page.tsx and FormRenderer. */
 const FORM_KEYS_THE_PUBLIC_PAGE_READS = [
-  'id', 'slug', 'title', 'description', 'theme', 'status', 'expiresAt',
+  'id', 'slug', 'title', 'description', 'theme', 'themeSettings', 'status', 'expiresAt',
   'maxResponses', 'responseCount', 'showProgressBar', 'requireEmail',
   'allowAnonymous', 'thankYouTitle', 'thankYouMessage', 'fields',
 ];

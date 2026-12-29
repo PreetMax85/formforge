@@ -1,9 +1,8 @@
 import { z } from 'zod';
+import { DEFAULT_THEME, normalizeThemeKey } from '../themes/index';
 
-export const FORM_THEMES = [
-  'default', 'ghost-of-tsushima', 'jujutsu-kaisen',
-  'karan-aujla-concert', 'cyberpunk', 'matrix', 'synthwave', 'minimal',
-] as const;
+/** A theme key as submitted by a client; old and unknown names are normalised. */
+export const ThemeKeySchema = z.string().max(100).transform(normalizeThemeKey);
 
 export const CreateFormSchema = z.object({
   title:       z.string().min(1).max(255),
@@ -11,7 +10,7 @@ export const CreateFormSchema = z.object({
   slug:        z.string().min(3).max(100)
                  .regex(/^[a-z0-9-]+$/, 'Only lowercase letters, numbers, hyphens')
                  .optional(),
-  theme:       z.enum(FORM_THEMES).default('default'),
+  theme:       ThemeKeySchema.default(DEFAULT_THEME),
 });
 
 export const UpdateFormSchema = z.object({
@@ -31,7 +30,7 @@ export const PublishFormSchema = z.object({
 
 export const ExploreSchema = z.object({
   search: z.string().max(100).optional(),
-  theme:  z.enum(FORM_THEMES).optional(),
+  theme:  ThemeKeySchema.optional(),
   limit:  z.number().min(1).max(50).default(20),
   cursor: z.string().optional(),
 });

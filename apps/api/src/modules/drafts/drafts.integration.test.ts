@@ -179,7 +179,7 @@ run('drafts service (Neon branch)', async () => {
   });
 
   it('creates the draft row together with the form', async () => {
-    const created = await createForm({ title: 'Fresh', theme: 'default' }, userId);
+    const created = await createForm({ title: 'Fresh', theme: 'minimal' }, userId);
     const d = await getDraft(created.id, userId);
     expect(d.content.title).toBe('Fresh');
     expect(d.revision).toBe(1);

@@ -12,19 +12,19 @@ const DEMO_USER = {
 const SAMURAI_FORM = {
   id: '10000000-0000-4000-8000-000000000001',
   slug: 'samurai-oath',
-  theme: 'ghost-of-tsushima',
+  theme: 'blossom',
 };
 
 const JJK_FORM = {
   id: '10000000-0000-4000-8000-000000000002',
   slug: 'jjk-sorcerer-registration',
-  theme: 'jujutsu-kaisen',
+  theme: 'aura',
 };
 
 const AUJLA_FORM = {
   id: '10000000-0000-4000-8000-000000000003',
   slug: 'aujla-vip-backstage',
-  theme: 'karan-aujla-concert',
+  theme: 'stage',
 };
 
 /** Fixed publish date for the seeded forms, so seed data stays deterministic. */

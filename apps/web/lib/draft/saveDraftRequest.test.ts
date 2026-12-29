@@ -7,7 +7,7 @@ vi.mock('@sentry/nextjs', () => ({ captureMessage: vi.fn() }));
 import * as Sentry from '@sentry/nextjs';
 import { saveDraftRequest } from './saveDraftRequest';
 
-const content = { title: 'T', description: null, theme: 'default' as const, thankYouTitle: null, thankYouMessage: null, fields: [] };
+const content = { title: 'T', description: null, theme: 'minimal' as const, themeSettings: { effect: true }, thankYouTitle: null, thankYouMessage: null, fields: [] };
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
 
 describe('saveDraftRequest', () => {

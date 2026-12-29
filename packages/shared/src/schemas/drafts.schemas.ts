@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { FieldTypeEnum, ConditionalLogicSchema } from './fields.schemas';
-import { FORM_THEMES } from './forms.schemas';
+import { ThemeKeySchema } from './forms.schemas';
+import { DEFAULT_THEME_SETTINGS, ThemeSettingsSchema } from '../themes/index';
 
 export const MAX_DRAFT_FIELDS = 50;
 
@@ -36,7 +37,8 @@ export const DraftFieldSchema = z.object({
 export const DraftContentSchema = z.object({
   title:           z.string().max(DRAFT_TEXT_LIMITS.title),
   description:     z.string().max(DRAFT_TEXT_LIMITS.description).nullable(),
-  theme:           z.enum(FORM_THEMES),
+  theme:           ThemeKeySchema,
+  themeSettings:   ThemeSettingsSchema.default(DEFAULT_THEME_SETTINGS),
   thankYouTitle:   z.string().max(DRAFT_TEXT_LIMITS.thankYouTitle).nullable(),
   thankYouMessage: z.string().max(DRAFT_TEXT_LIMITS.thankYouMessage).nullable(),
   fields:          z.array(DraftFieldSchema).max(MAX_DRAFT_FIELDS),
