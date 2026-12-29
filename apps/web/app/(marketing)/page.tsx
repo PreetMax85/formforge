@@ -3,15 +3,15 @@ import ThemeDemo from '~/components/theme/ThemeDemo';
 
 export const metadata = {
   title:       'FormForge: forms people enjoy finishing',
-  description: 'One question at a time, in a theme that builds as they answer. Try one without an account.',
+  description: 'One question at a time, in a theme of your choice. Try one without an account.',
 };
 
 /** What the product does, in the order a creator meets it. Only things it does today. */
 const FACTS = [
-  ['You write on the form itself', 'The builder is your form in its theme. Click a title, a question or an option and type. There is no separate settings screen to translate back from.'],
+  ['You write on the form itself', 'The builder is your form in its theme. Click a title, a question or an option and type. The thank-you screen is edited the same way.'],
   ['People answer one thing at a time', 'Ten question types, rules that show or hide a question, and a layout made for phones and keyboards.'],
   ['Publishing is one button', 'You get a link and a QR code. Later edits stay private until you publish them.'],
-  ['Then you read the answers', 'Responses as they arrive, a breakdown of every choice question and a chart over time.'],
+  ['Then you read the answers', 'Every response in one list, a breakdown of each choice question and a chart over time.'],
 ] as const;
 
 export default function LandingPage() {
@@ -23,7 +23,7 @@ export default function LandingPage() {
             Make a form people enjoy finishing.
           </h1>
           <p className="mt-5 max-w-md text-[17px] leading-7 text-[#b4b4bf]">
-            It asks one question at a time, in a theme that builds as they answer. The one here works:
+            It asks one question at a time, and most themes build as people answer. The one here works:
             switch themes, answer it and press Submit. Nothing is sent.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">

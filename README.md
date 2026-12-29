@@ -66,7 +66,7 @@ formforge/
 │   │   │   ├── builder/   ← Canvas, QuestionBlock, Inspector, dialogs
 │   │   │   ├── analytics/ ← Health score, funnels, time-series, insights
 │   │   │   ├── form/      ← FormRenderer (shared preview + live modes)
-│   │   │   ├── shared/    ← QRCodeModal, LoadingState
+│   │   │   ├── shared/    ← QRCodeModal, LoadingScreen
 │   │   │   └── theme/     ← ThemeStage, ThemedForm
 │   │   └── lib/           ← tRPC client, auth, Zustand form store
 │   │

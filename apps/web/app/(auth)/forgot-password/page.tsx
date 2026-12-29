@@ -6,7 +6,7 @@ import AuthShell from "../_components/AuthShell";
 export default function ForgotPasswordPage() {
   return (
     <AuthShell
-      title="Reset your password"
+      title="Account recovery"
       footer={
         <>
           <span
@@ -33,6 +33,7 @@ export default function ForgotPasswordPage() {
         </>
       }
     >
+      <p className="mb-3 text-sm text-[#a9a9b4]">Password reset is not yet available.</p>
       <div
         style={{
           padding:       "16px",
