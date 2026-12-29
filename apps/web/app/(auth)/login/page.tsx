@@ -50,14 +50,14 @@ export default function LoginPage() {
 
   return (
     <AuthShell
-      title="login"
+      title="Log in"
       footer={
         <>
           <span
             style={{
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-sans)",
               fontSize:   "13px",
-              color:      "#4b5563",
+              color:      "#8b8b96",
             }}
           >
             No account?
@@ -65,60 +65,32 @@ export default function LoginPage() {
           <Link
             href="/signup"
             style={{
-              fontFamily:     "var(--font-mono)",
+              fontFamily:     "var(--font-sans)",
               fontSize:       "13px",
               fontWeight:     600,
-              color:          "#569cd6",
+              color:          "#9b9cff",
               textDecoration: "none",
-              letterSpacing:  "0.05em",
             }}
           >
-            signup →
+            Sign up
           </Link>
         </>
       }
     >
-      {/* Title */}
-      <div style={{ marginBottom: "24px" }}>
-        <h1
-          style={{
-            fontFamily:    "var(--font-display)",
-            fontSize:      "22px",
-            fontWeight:    700,
-            color:         "#d4d4d4",
-            margin:        0,
-            letterSpacing: "-0.02em",
-          }}
-        >
-          Welcome back
-        </h1>
-        <p
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize:   "13px",
-            color:      "#6b7280",
-            margin:     "6px 0 0",
-          }}
-        >
-          Enter your credentials to access the builder.
-        </p>
-      </div>
-
       <form onSubmit={handleSubmit}>
         {/* Email field */}
         <div style={{ marginBottom: "16px" }}>
           <Label
             htmlFor="email"
             style={{
-              fontFamily:    "var(--font-mono)",
-              fontSize:      "10px",
+              fontFamily:    "var(--font-sans)",
+              fontSize:      "13px",
               color:         "#9ca3af",
-              letterSpacing: "0.08em",
               display:       "block",
               marginBottom:  "6px",
             }}
           >
-            EMAIL_ADDRESS
+            Email
           </Label>
           <Input
             id="email"
@@ -126,7 +98,7 @@ export default function LoginPage() {
             placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="bg-[#1e1e1e] border-[#3c3c3c] text-[#d4d4d4] placeholder:text-[#4b5563] focus:border-[#569cd6] focus:ring-0 rounded-none font-mono text-sm"
+            className="bg-[#1e1e1e] border-[#3c3c3c] text-[#d4d4d4] placeholder:text-[#8b8b96] focus:border-[#9b9cff] focus:ring-0 rounded-md text-sm"
             required
           />
         </div>
@@ -144,22 +116,20 @@ export default function LoginPage() {
             <Label
               htmlFor="password"
               style={{
-                fontFamily:    "var(--font-mono)",
-                fontSize:      "10px",
+                fontFamily:    "var(--font-sans)",
+                fontSize:      "13px",
                 color:         "#9ca3af",
-                letterSpacing: "0.08em",
               }}
             >
-              PASSWORD
+              Password
             </Label>
             <Link
               href="/forgot-password"
               style={{
-                fontFamily:     "var(--font-mono)",
-                fontSize:       "9px",
-                color:          "#4b5563",
+                fontFamily:     "var(--font-sans)",
+                fontSize:       "13px",
+                color:          "#8b8b96",
                 textDecoration: "none",
-                letterSpacing:  "0.05em",
               }}
             >
               forgot?
@@ -171,7 +141,7 @@ export default function LoginPage() {
             placeholder="••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="bg-[#1e1e1e] border-[#3c3c3c] text-[#d4d4d4] placeholder:text-[#4b5563] focus:border-[#569cd6] focus:ring-0 rounded-none font-mono text-sm"
+            className="bg-[#1e1e1e] border-[#3c3c3c] text-[#d4d4d4] placeholder:text-[#8b8b96] focus:border-[#9b9cff] focus:ring-0 rounded-md text-sm"
             required
           />
         </div>
@@ -180,7 +150,7 @@ export default function LoginPage() {
         <Button
           type="submit"
           disabled={loginMutation.isPending}
-          className="w-full bg-[#569cd6] text-[#0e0e0e] hover:bg-[#4a8bc2] font-medium rounded-none font-mono text-[15px] tracking-wider py-3"
+          className="w-full bg-[#ededf0] text-[#101013] hover:bg-white font-medium rounded-md text-sm py-3"
         >
           {loginMutation.isPending ? (
             <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -195,10 +165,10 @@ export default function LoginPage() {
                   animation:    "spin 0.7s linear infinite",
                 }}
               />
-              AUTHENTICATING...
+              Logging in…
             </span>
           ) : (
-            "ENTER BUILDER →"
+            "Log in"
           )}
         </Button>
       </form>

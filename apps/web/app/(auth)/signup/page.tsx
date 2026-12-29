@@ -71,14 +71,14 @@ export default function SignupPage() {
 
   return (
     <AuthShell
-      title="signup"
+      title="Create your account"
       footer={
         <>
           <span
             style={{
-              fontFamily: "var(--font-mono)",
+              fontFamily: "var(--font-sans)",
               fontSize:   "13px",
-              color:      "#4b5563",
+              color:      "#8b8b96",
             }}
           >
             Have an account?
@@ -86,60 +86,32 @@ export default function SignupPage() {
           <Link
             href="/login"
             style={{
-              fontFamily:     "var(--font-mono)",
+              fontFamily:     "var(--font-sans)",
               fontSize:       "13px",
               fontWeight:     600,
-              color:          "#569cd6",
+              color:          "#9b9cff",
               textDecoration: "none",
-              letterSpacing:  "0.05em",
             }}
           >
-            login →
+            Log in
           </Link>
         </>
       }
     >
-      {/* Title */}
-      <div style={{ marginBottom: "24px" }}>
-        <h1
-          style={{
-            fontFamily:    "var(--font-display)",
-            fontSize:      "22px",
-            fontWeight:    700,
-            color:         "#d4d4d4",
-            margin:        0,
-            letterSpacing: "-0.02em",
-          }}
-        >
-          Instantiate account
-        </h1>
-        <p
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize:   "13px",
-            color:      "#6b7280",
-            margin:     "6px 0 0",
-          }}
-        >
-          One form away from the builder.
-        </p>
-      </div>
-
       <form onSubmit={handleSubmit}>
         {/* Name */}
         <div style={{ marginBottom: "14px" }}>
           <Label
             htmlFor="name"
             style={{
-              fontFamily:    "var(--font-mono)",
-              fontSize:      "10px",
+              fontFamily:    "var(--font-sans)",
+              fontSize:      "13px",
               color:         "#9ca3af",
-              letterSpacing: "0.08em",
               display:       "block",
               marginBottom:  "6px",
             }}
           >
-            DISPLAY_NAME
+            Name
           </Label>
           <Input
             id="name"
@@ -147,7 +119,7 @@ export default function SignupPage() {
             placeholder="Your name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="bg-[#1e1e1e] border-[#3c3c3c] text-[#d4d4d4] placeholder:text-[#4b5563] focus:border-[#569cd6] focus:ring-0 rounded-none font-mono text-sm"
+            className="bg-[#1e1e1e] border-[#3c3c3c] text-[#d4d4d4] placeholder:text-[#8b8b96] focus:border-[#9b9cff] focus:ring-0 rounded-md text-sm"
             required
           />
         </div>
@@ -157,15 +129,14 @@ export default function SignupPage() {
           <Label
             htmlFor="email"
             style={{
-              fontFamily:    "var(--font-mono)",
-              fontSize:      "10px",
+              fontFamily:    "var(--font-sans)",
+              fontSize:      "13px",
               color:         "#9ca3af",
-              letterSpacing: "0.08em",
               display:       "block",
               marginBottom:  "6px",
             }}
           >
-            EMAIL_ADDRESS
+            Email
           </Label>
           <Input
             id="email"
@@ -173,7 +144,7 @@ export default function SignupPage() {
             placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="bg-[#1e1e1e] border-[#3c3c3c] text-[#d4d4d4] placeholder:text-[#4b5563] focus:border-[#569cd6] focus:ring-0 rounded-none font-mono text-sm"
+            className="bg-[#1e1e1e] border-[#3c3c3c] text-[#d4d4d4] placeholder:text-[#8b8b96] focus:border-[#9b9cff] focus:ring-0 rounded-md text-sm"
             required
           />
         </div>
@@ -183,15 +154,14 @@ export default function SignupPage() {
           <Label
             htmlFor="password"
             style={{
-              fontFamily:    "var(--font-mono)",
-              fontSize:      "10px",
+              fontFamily:    "var(--font-sans)",
+              fontSize:      "13px",
               color:         "#9ca3af",
-              letterSpacing: "0.08em",
               display:       "block",
               marginBottom:  "6px",
             }}
           >
-            PASSWORD
+            Password
           </Label>
           <div style={{ position: 'relative' }}>
             <Input
@@ -200,7 +170,7 @@ export default function SignupPage() {
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="bg-[#1e1e1e] border-[#3c3c3c] text-[#d4d4d4] placeholder:text-[#4b5563] focus:border-[#569cd6] focus:ring-0 rounded-none font-mono text-sm pr-10"
+              className="bg-[#1e1e1e] border-[#3c3c3c] text-[#d4d4d4] placeholder:text-[#8b8b96] focus:border-[#9b9cff] focus:ring-0 rounded-md text-sm pr-10"
               required
             />
             <button
@@ -236,8 +206,8 @@ export default function SignupPage() {
                 <span
                   style={{
                     fontSize:     '10px',
-                    fontFamily:   "'JetBrains Mono', monospace",
-                    color:        rule.met ? '#66bb6a' : '#4b5563',
+                    fontFamily:   "var(--font-sans)",
+                    color:        rule.met ? '#66bb6a' : '#8b8b96',
                     transition:   'color 0.2s',
                   }}
                 >
@@ -246,8 +216,8 @@ export default function SignupPage() {
                 <span
                   style={{
                     fontSize:     '11px',
-                    fontFamily:   "'JetBrains Mono', monospace",
-                    color:        rule.met ? '#9ca3af' : '#4b5563',
+                    fontFamily:   "var(--font-sans)",
+                    color:        rule.met ? '#9ca3af' : '#8b8b96',
                     transition:   'color 0.2s',
                   }}
                 >
@@ -263,15 +233,14 @@ export default function SignupPage() {
           <Label
             htmlFor="confirmPassword"
             style={{
-              fontFamily:    "var(--font-mono)",
-              fontSize:      "10px",
+              fontFamily:    "var(--font-sans)",
+              fontSize:      "13px",
               color:         "#9ca3af",
-              letterSpacing: "0.08em",
               display:       "block",
               marginBottom:  "6px",
             }}
           >
-            CONFIRM PASSWORD
+            Confirm password
           </Label>
           <div style={{ position: 'relative' }}>
             <Input
@@ -280,7 +249,7 @@ export default function SignupPage() {
               placeholder="••••••••"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="bg-[#1e1e1e] border-[#3c3c3c] text-[#d4d4d4] placeholder:text-[#4b5563] focus:border-[#569cd6] focus:ring-0 rounded-none font-mono text-sm pr-10"
+              className="bg-[#1e1e1e] border-[#3c3c3c] text-[#d4d4d4] placeholder:text-[#8b8b96] focus:border-[#9b9cff] focus:ring-0 rounded-md text-sm pr-10"
               required
             />
             <button
@@ -311,7 +280,7 @@ export default function SignupPage() {
         <Button
           type="submit"
           disabled={signupMutation.isPending}
-          className="w-full bg-[#569cd6] text-[#0e0e0e] hover:bg-[#4a8bc2] font-medium rounded-none font-mono text-[15px] tracking-wider py-3"
+          className="w-full bg-[#ededf0] text-[#101013] hover:bg-white font-medium rounded-md text-sm py-3"
         >
           {signupMutation.isPending ? (
             <span style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -326,10 +295,10 @@ export default function SignupPage() {
                   animation:    "spin 0.7s linear infinite",
                 }}
               />
-              INSTANTIATING...
+              Creating account…
             </span>
           ) : (
-            "CREATE ACCOUNT →"
+            "Create account"
           )}
         </Button>
       </form>
