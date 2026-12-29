@@ -6,6 +6,9 @@ import { trpc } from '~/trpc/client';
 import LoadingScreen from '~/components/shared/LoadingScreen';
 import { useDelayedLoading } from '~/lib/hooks/useDelayedLoading';
 
+/** Fewer people than this leaving one question could easily be chance. */
+const CLEAR_LOSS = 5;
+
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 const seconds = (ms: number) => (ms < 10_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms / 1000)} s`);
 const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
@@ -14,16 +17,19 @@ const name = (q: QuestionDropoff) => q.label || 'Untitled question';
 function Headline({ data }: { data: DropoffInsights }) {
   const worst = data.questions.find((q) => q.fieldId === data.worstFieldId);
   const small = data.visits < data.minimumVisits;
+  const anyLeft = data.questions.some((q) => q.left > 0);
+  const clear = worst && !small && worst.left >= CLEAR_LOSS;
 
   return (
     <header>
       <h1 className="font-[family-name:var(--font-display)] text-2xl font-semibold leading-snug">
-        {!worst ? 'Nobody has left partway yet.'
+        {!anyLeft ? 'Nobody has left partway yet.'
           : small ? 'Too early to name a problem question.'
+          : !clear ? 'No question stands out yet.'
           : <>Question {worst.number} loses the most people: “{name(worst)}”</>}
       </h1>
       <p className="mt-2 text-sm leading-6 text-[#b4b4bf]">
-        {worst && !small && <>{worst.left} of the {worst.reached} who reached it left there ({percent(worst.left / worst.reached)}). </>}
+        {clear && <>{worst.left} of the {worst.reached} who reached it left there ({percent(worst.left / worst.reached)}). </>}
         Based on {data.visits} {data.visits === 1 ? 'visit' : 'visits'} in the last 90 days, {data.submitted} of them submitted.
         {data.inProgress > 0 && <> {data.inProgress} more may still be answering and are not counted.</>}
       </p>
@@ -106,7 +112,11 @@ export default function InsightsPage({ params }: { params: Promise<{ id: string 
           </p>
           <ol className="mt-3 flex flex-col gap-3">
             {data.questions.map((q) => (
-              <Row key={q.fieldId} question={q} worst={q.fieldId === data.worstFieldId && data.visits >= data.minimumVisits} />
+              <Row
+                key={q.fieldId}
+                question={q}
+                worst={q.fieldId === data.worstFieldId && data.visits >= data.minimumVisits && q.left >= CLEAR_LOSS}
+              />
             ))}
           </ol>
         </>
@@ -115,10 +125,11 @@ export default function InsightsPage({ params }: { params: Promise<{ id: string 
       <section className="mt-10 border-t border-[#2a2a31] pt-5 text-xs leading-5 text-[#a9a9b4]">
         <h2 className="mb-1 font-semibold text-[#ededf0]">What is recorded</h2>
         <p>
-          For each visit to the live form: a random number, which questions were shown, how long each was on screen,
-          the question’s wording, and whether it was submitted. No answers, names, IP addresses or browser details.
-          Visitors whose browser asks not to be tracked are not recorded. Anyone who can open the form could send made-up
-          visits, so treat this as a guide, not an audit. Records older than 90 days are deleted.
+          For each visit to the live form: a random number, the day, which questions were shown, how long each was on
+          screen, the question’s wording, and whether it was submitted. These records hold no answers, names, IP
+          addresses or browser details. Visitors whose browser asks not to be tracked are not recorded. Anyone who can
+          open the form could send made-up visits, so treat this as a guide, not an audit. Records older than 90 days
+          are deleted the next time the form is visited or this page is opened.
         </p>
       </section>
     </div>

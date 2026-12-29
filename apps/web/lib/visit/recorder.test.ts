@@ -23,7 +23,7 @@ describe('VisitRecorder', () => {
     recorder.show('a'); wait(200);
     recorder.submitted();
     expect(sent.at(-1)).toMatchObject({
-      lastFieldId: 'a', submitted: true,
+      submitted: true,
       steps: [{ fieldId: 'a', ms: 1200 }, { fieldId: 'b', ms: 1000 }],
     });
   });

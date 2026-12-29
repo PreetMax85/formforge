@@ -10,13 +10,27 @@ function asksNotToBeTracked(): boolean {
   return nav.globalPrivacyControl === true || nav.doNotTrack === '1';
 }
 
+/** Stored once a tab has submitted, so a reload is not counted as someone leaving. */
+const SUBMITTED = 'submitted';
+
+const storageKey = (slug: string) => `formforge-visit-${slug}`;
+
+function stored(slug: string): string | null {
+  try {
+    return sessionStorage.getItem(storageKey(slug));
+  } catch {
+    return null; // Blocked storage: start a new visit.
+  }
+}
+
 function createRecorder(slug: string): VisitRecorder {
-  const key = `formforge-visit-${slug}`;
+  const key = storageKey(slug);
   let resume: VisitSnapshot | null = null;
   try {
-    resume = JSON.parse(sessionStorage.getItem(key) ?? 'null') as VisitSnapshot | null;
+    const raw = stored(slug);
+    if (raw && raw !== SUBMITTED) resume = JSON.parse(raw) as VisitSnapshot;
   } catch {
-    // Blocked or unreadable storage: start a new visit.
+    // Unreadable: start a new visit.
   }
   return new VisitRecorder({
     slug,
@@ -25,8 +39,7 @@ function createRecorder(slug: string): VisitRecorder {
     now: () => performance.now(),
     save: (visit) => {
       try {
-        if (visit) sessionStorage.setItem(key, JSON.stringify(visit));
-        else sessionStorage.removeItem(key);
+        sessionStorage.setItem(key, visit ? JSON.stringify(visit) : SUBMITTED);
       } catch {
         // Best effort.
       }
@@ -52,7 +65,7 @@ export function useVisitRecorder(slug: string, enabled: boolean, fieldId: string
   const [recording, setRecording] = useState(false);
 
   useEffect(() => {
-    if (!enabled || asksNotToBeTracked()) return;
+    if (!enabled || asksNotToBeTracked() || stored(slug) === SUBMITTED) return;
     // Kept across effect re-runs; after a submission the next answer is a new visit.
     recorder.current ??= createRecorder(slug);
     setRecording(true);
@@ -63,6 +76,8 @@ export function useVisitRecorder(slug: string, enabled: boolean, fieldId: string
     return () => {
       document.removeEventListener('visibilitychange', visibility);
       window.removeEventListener('pagehide', pause);
+      // Leaving by an in-app link fires neither of those.
+      pause();
     };
   }, [slug, enabled]);
 
@@ -74,6 +89,9 @@ export function useVisitRecorder(slug: string, enabled: boolean, fieldId: string
     } else if (fieldId) {
       recorder.current ??= createRecorder(slug);
       recorder.current.show(fieldId);
+      // Opened in a background tab: do not count time nobody is looking.
+      if (document.hidden) recorder.current.pause();
+      else recorder.current.resume();
     }
   }, [recording, fieldId, submitted, slug]);
 

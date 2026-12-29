@@ -1,6 +1,7 @@
 import { MAX_STEP_MS, type RecordVisit } from '@repo/shared';
 
 export interface VisitSnapshot {
+  // Steps are in the order the questions were first reached.
   visitId: string;
   steps: { fieldId: string; ms: number }[];
 }
@@ -11,6 +12,7 @@ interface RecorderOptions {
   resume: VisitSnapshot | null;
   newId(): string;
   now(): number;
+  /** `null` once the visit has ended in a submission. */
   save(snapshot: VisitSnapshot | null): void;
   send(report: RecordVisit): void;
 }
@@ -71,7 +73,6 @@ export class VisitRecorder {
       slug: this.options.slug,
       visitId: this.visit.visitId,
       steps: this.visit.steps.map((s) => ({ ...s })),
-      lastFieldId: this.current,
       submitted,
     });
   }
