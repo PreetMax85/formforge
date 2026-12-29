@@ -29,6 +29,13 @@
       "when": 1798581204775,
       "tag": "0003_add_theme_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798581206019,
+      "tag": "0004_rename_theme_keys",
+      "breakpoints": true
     }
   ]
 }
