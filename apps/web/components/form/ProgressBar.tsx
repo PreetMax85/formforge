@@ -1,64 +1,33 @@
 'use client';
 
 interface ProgressBarProps {
-  /** 0–100 */
+  /** 0 to 1. */
   progress: number;
-  /** Current step label e.g. "3 of 7" */
-  label?: string;
+  /** Current step, e.g. "Question 3 of 7". */
+  label: string;
 }
 
-/**
- * Horizontal progress bar for the public form.
- * Uses CSS vars so it adapts to any data-theme automatically.
- */
+/** Thin progress line for the public form, coloured by the theme. */
 export function ProgressBar({ progress, label }: ProgressBarProps) {
-  const clamped = Math.max(0, Math.min(100, progress));
+  const percent = Math.round(Math.max(0, Math.min(1, progress)) * 100);
 
   return (
-    <div
-      style={{
-        width: '100%',
-        padding: '0 0 4px 0',
-      }}
-    >
-      {/* Track */}
+    <div className="mt-5">
       <div
-        style={{
-          width:            '100%',
-          height:           '2px',
-          background:       'var(--border)',
-          position:         'relative',
-          overflow:         'hidden',
-        }}
+        role="progressbar"
+        aria-label="Form progress"
+        aria-valuenow={percent}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuetext={label}
+        className="h-0.5 w-full overflow-hidden rounded-full"
+        style={{ background: 'color-mix(in srgb, var(--text-secondary) 25%, transparent)' }}
       >
-        {/* Fill */}
         <div
-          style={{
-            position:   'absolute',
-            left:       0,
-            top:        0,
-            height:     '100%',
-            width:      `${clamped}%`,
-            background: 'var(--text-accent)',
-            transition: 'width 0.3s ease',
-          }}
+          className="h-full transition-[width] duration-500 motion-reduce:transition-none"
+          style={{ width: `${percent}%`, background: 'var(--text-accent)' }}
         />
       </div>
-
-      {/* Label */}
-      {label && (
-        <div
-          style={{
-            marginTop:  '6px',
-            fontSize:   '11px',
-            color:      'var(--text-secondary)',
-            fontFamily: "'JetBrains Mono', monospace",
-            textAlign:  'right',
-          }}
-        >
-          {label}
-        </div>
-      )}
     </div>
   );
 }

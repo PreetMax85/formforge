@@ -64,7 +64,7 @@ export function inkOn(accent: string): string {
 
 const FONTS = {
   sans:  { display: "var(--font-display), 'Space Grotesk', sans-serif", body: "var(--font-sans), 'Inter', sans-serif" },
-  serif: { display: "var(--font-serif), Georgia, serif",               body: "var(--font-serif), Georgia, serif" },
+  serif: { display: "var(--font-form-serif), Georgia, serif",          body: "var(--font-form-serif), Georgia, serif" },
   mono:  { display: "var(--font-mono), ui-monospace, monospace",       body: "var(--font-mono), ui-monospace, monospace" },
 } as const;
 

@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation';
-import { FormRenderer } from '~/components/form/FormRenderer';
-import { ThemeBackground } from '~/components/shared/ThemeBackground';
+import ThemedForm from '~/components/theme/ThemedForm';
 import type { Field } from '~/lib/types/field';
 import { SERVER_API_URL } from '~/lib/api-url';
 import ViewCounter from './ViewCounter';
@@ -11,9 +10,8 @@ interface PublicFormPageProps {
 
 /**
  * Public form page — no auth required.
- * Server component: fetches form + fields and injects the theme. The view count
+ * Server component: fetches the form and puts it on its theme's stage. The view count
  * is incremented from the browser by <ViewCounter>.
- * Renders FormRenderer in mode='live'.
  */
 export default async function PublicFormPage({ params }: PublicFormPageProps) {
   const { slug } = await params;
@@ -54,27 +52,16 @@ export default async function PublicFormPage({ params }: PublicFormPageProps) {
 
   /* ── Render ─────────────────────────────────────────────────────── */
   return (
-    <div
-      data-theme={form.theme}
-      className="min-h-screen"
-      style={{ background: 'var(--bg-primary)' }}
-    >
+    <div className="h-dvh">
       <ViewCounter slug={form.slug} />
-      {/* Ambient background effect for all themed forms */}
-      {(form.theme === 'matrix' ||
-        form.theme === 'jujutsu-kaisen' ||
-        form.theme === 'ghost-of-tsushima' ||
-        form.theme === 'karan-aujla-concert') && (
-        <ThemeBackground theme={form.theme} />
-      )}
-
-      <FormRenderer
+      <ThemedForm
         formConfig={{
           id:              form.id,
           slug:            form.slug,
           title:           form.title,
           description:     form.description,
           theme:           form.theme,
+          themeSettings:   form.themeSettings,
           showProgressBar: form.showProgressBar,
           requireEmail:    form.requireEmail,
           allowAnonymous:  form.allowAnonymous,
@@ -110,6 +97,7 @@ interface FormWithFields {
   title:           string;
   description:     string | null;
   theme:           string;
+  themeSettings:   unknown;
   status:          string;
   visibility:      string;
   showProgressBar: boolean;

@@ -1,96 +1,97 @@
 'use client';
 
-import { CheckCircle, RotateCcw } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, RotateCcw } from 'lucide-react';
+import type { ThankYouStyle } from '@repo/shared';
 
 interface ThankYouScreenProps {
+  style: ThankYouStyle;
   title: string;
   message: string;
-  onReset?: () => void;
+  resetLabel: string;
+  onReset: () => void;
 }
 
-/**
- * Full-screen thank-you shown after successful form submission.
- * Uses CSS variables — adapts to every theme automatically.
- */
-export function ThankYouScreen({ title, message, onReset }: ThankYouScreenProps) {
+const SCRAMBLE = '<>[]{}=+*/\\#%&0123456789ABCDEF';
+const DECODED = 'Response recorded';
+
+/** Scrambled glyphs that settle left to right into a fixed line. */
+function Decode() {
+  const [shown, setShown] = useState(DECODED);
+
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const started = performance.now();
+    const timer = window.setInterval(() => {
+      const settled = Math.floor(((performance.now() - started - 300) / 1200) * DECODED.length);
+      setShown(
+        [...DECODED].map((c, i) => (i < settled || c === ' ' ? c : SCRAMBLE[Math.floor(Math.random() * SCRAMBLE.length)])).join(''),
+      );
+      if (settled >= DECODED.length) window.clearInterval(timer);
+    }, 70);
+    return () => window.clearInterval(timer);
+  }, []);
+
   return (
-    <div
-      className="flex flex-col items-center justify-center min-h-screen px-6 text-center"
-      style={{ background: 'var(--bg-primary)' }}
-    >
-      {/* Icon */}
-      <div
-        style={{
-          width:        '64px',
-          height:       '64px',
-          borderRadius: '50%',
-          background:   'color-mix(in srgb, var(--text-accent) 15%, transparent)',
-          border:       '1px solid var(--text-accent)',
-          display:      'flex',
-          alignItems:   'center',
-          justifyContent: 'center',
-          marginBottom: '28px',
-        }}
-      >
-        <CheckCircle size={28} style={{ color: 'var(--text-accent)' }} />
+    <p className="mb-4 text-lg" style={{ color: 'var(--text-accent)', fontFamily: 'var(--form-display)' }}>
+      <span className="sr-only">{DECODED}</span>
+      <span aria-hidden="true">&gt; {shown}</span>
+    </p>
+  );
+}
+
+function Mark({ style }: { style: ThankYouStyle }) {
+  if (style === 'ink') {
+    return (
+      <svg aria-hidden="true" viewBox="0 0 96 72" className="mb-6 h-16 w-24" fill="none">
+        <path
+          className="ff-ink"
+          pathLength={1}
+          d="M10 40c6 3 13 11 19 20 2 2 4 1 5-1C46 37 62 20 88 8"
+          stroke="var(--text-accent)"
+          strokeWidth="5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  if (style === 'decode') return <Decode />;
+  if (style === 'brush') return null;
+  return (
+    <div aria-hidden="true" className="ff-mark-circle mb-7" data-style={style}>
+      <Check size={28} strokeWidth={2.5} />
+    </div>
+  );
+}
+
+/** Shown after a submission. Each theme arrives in its own way. */
+export function ThankYouScreen({ style, title, message, resetLabel, onReset }: ThankYouScreenProps) {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // The form has just been replaced: move focus so it is announced.
+  useEffect(() => {
+    headingRef.current?.focus({ preventScroll: true });
+  }, []);
+
+  return (
+    <div className="flex min-h-full items-center justify-center px-4 py-10 text-center">
+      <div data-keep="column" className="flex w-full max-w-[520px] justify-center">
+        <div data-keep="card" data-thanks={style} className="ff-surface ff-thanks flex w-full flex-col items-center">
+          <Mark style={style} />
+          <h1 ref={headingRef} tabIndex={-1} className="ff-thanks-title">{title}</h1>
+          {style === 'brush' && (
+            <svg aria-hidden="true" viewBox="0 0 220 16" className="mt-2 h-4 w-56" fill="none">
+              <path className="ff-ink" pathLength={1} d="M6 11C52 4 118 3 214 7" stroke="var(--text-accent)" strokeWidth="5" strokeLinecap="round" />
+            </svg>
+          )}
+          <p className="mt-3 max-w-md text-[15px] leading-7" style={{ color: 'var(--text-secondary)' }}>{message}</p>
+          <button type="button" onClick={onReset} className="ff-button-quiet mt-9">
+            <RotateCcw size={14} aria-hidden="true" />
+            {resetLabel}
+          </button>
+        </div>
       </div>
-
-      {/* Title */}
-      <h1
-        style={{
-          fontSize:    '28px',
-          fontWeight:  700,
-          color:       'var(--text-primary)',
-          fontFamily:  "'Space Grotesk', sans-serif",
-          marginBottom:'12px',
-          maxWidth:    '480px',
-        }}
-      >
-        {title}
-      </h1>
-
-      {/* Message */}
-      <p
-        style={{
-          fontSize:    '15px',
-          color:       'var(--text-secondary)',
-          fontFamily:  "'Inter', sans-serif",
-          maxWidth:    '400px',
-          lineHeight:  1.7,
-          marginBottom:'36px',
-        }}
-      >
-        {message}
-      </p>
-
-      {/* Optional re-submit */}
-      {onReset && (
-        <button
-          onClick={onReset}
-          className="flex items-center gap-2"
-          style={{
-            padding:    '8px 20px',
-            background: 'transparent',
-            border:     '1px solid var(--border)',
-            color:      'var(--text-secondary)',
-            fontSize:   '13px',
-            fontFamily: "'JetBrains Mono', monospace",
-            cursor:     'pointer',
-            transition: 'border-color 0.15s, color 0.15s',
-          }}
-          onMouseEnter={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--text-accent)';
-            (e.currentTarget as HTMLButtonElement).style.color = 'var(--text-accent)';
-          }}
-          onMouseLeave={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.borderColor = 'var(--border)';
-            (e.currentTarget as HTMLButtonElement).style.color = 'var(--text-secondary)';
-          }}
-        >
-          <RotateCcw size={13} />
-          Submit another response
-        </button>
-      )}
     </div>
   );
 }
