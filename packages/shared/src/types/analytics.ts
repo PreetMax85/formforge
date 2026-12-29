@@ -58,3 +58,36 @@ export interface OptionBreakdown {
   fieldType:  string;
   options:    { value: string; count: number }[];
 }
+
+/** How one wording of a question has done. */
+export interface WordingResult {
+  reached: number;
+  /** Visits that ended on this question without submitting. */
+  left: number;
+}
+
+export interface QuestionDropoff extends WordingResult {
+  fieldId: string;
+  label: string;
+  /** Position in the form, from 1. */
+  number: number;
+  /** 95% range for the share who leave here, as fractions; null if nobody got this far. */
+  leaveRange: { low: number; high: number } | null;
+  /** Median visible time on the question; null without a measurement. */
+  medianMs: number | null;
+  /** Visits that saw an earlier wording of this question, if it has been reworded. */
+  earlier: WordingResult | null;
+}
+
+export interface DropoffInsights {
+  /** Visits counted: submitted, or quiet long enough to be over. */
+  visits: number;
+  submitted: number;
+  /** Recent visits left out because the person may still be answering. */
+  inProgress: number;
+  /** Visits needed before a question is named as the worst. */
+  minimumVisits: number;
+  /** The question losing the most people, or null if nobody has left. */
+  worstFieldId: string | null;
+  questions: QuestionDropoff[];
+}
