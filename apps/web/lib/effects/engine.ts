@@ -152,6 +152,7 @@ export function createEffectEngine(options: EngineOptions): EffectEngine {
     },
     setKeepClear(next) {
       rects = next;
+      if (host.reducedMotion) paint(0);
     },
     playFinale(from) {
       if (host.reducedMotion) return;

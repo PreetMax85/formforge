@@ -18,14 +18,15 @@ interface ChoiceProps {
   name: string;
   checked: boolean;
   onChange: () => void;
+  describedBy?: string;
   children: ReactNode;
 }
 
 /** A native radio or checkbox drawn as a full-width row. */
-function Choice({ type, name, checked, onChange, children }: ChoiceProps) {
+function Choice({ type, name, checked, onChange, describedBy, children }: ChoiceProps) {
   return (
     <label className="ff-choice">
-      <input type={type} name={name} checked={checked} onChange={onChange} className="sr-only" />
+      <input type={type} name={name} checked={checked} onChange={onChange} className="sr-only" aria-describedby={describedBy} />
       <span aria-hidden="true" className={type === 'radio' ? 'ff-mark rounded-full' : 'ff-mark'}>
         {checked && <Check size={12} strokeWidth={3} />}
       </span>
@@ -111,7 +112,7 @@ export function FormField({ field, value, onChange, labelledBy, error }: FormFie
 
     case 'checkbox':
       input = (
-        <Choice type="checkbox" name={field.id} checked={strVal === 'true'} onChange={() => onChange(strVal === 'true' ? 'false' : 'true')}>
+        <Choice type="checkbox" name={field.id} checked={strVal === 'true'} onChange={() => onChange(strVal === 'true' ? 'false' : 'true')} describedBy={error ? `${labelledBy} ${errorId}` : labelledBy}>
           I agree
         </Choice>
       );
@@ -120,8 +121,8 @@ export function FormField({ field, value, onChange, labelledBy, error }: FormFie
     case 'single_select':
       input = (
         <div role="radiogroup" aria-labelledby={labelledBy} className="flex flex-col gap-2">
-          {options.map((o) => (
-            <Choice key={o} type="radio" name={field.id} checked={strVal === o} onChange={() => onChange(o)}>{o}</Choice>
+          {options.map((o, i) => (
+            <Choice key={`${i}-${o}`} type="radio" name={field.id} checked={strVal === o} onChange={() => onChange(o)}>{o}</Choice>
           ))}
         </div>
       );
@@ -130,8 +131,8 @@ export function FormField({ field, value, onChange, labelledBy, error }: FormFie
     case 'multi_select':
       input = (
         <div role="group" aria-labelledby={labelledBy} className="flex flex-col gap-2">
-          {options.map((o) => (
-            <Choice key={o} type="checkbox" name={field.id} checked={arrVal.includes(o)} onChange={() => toggle(o)}>{o}</Choice>
+          {options.map((o, i) => (
+            <Choice key={`${i}-${o}`} type="checkbox" name={field.id} checked={arrVal.includes(o)} onChange={() => toggle(o)}>{o}</Choice>
           ))}
         </div>
       );

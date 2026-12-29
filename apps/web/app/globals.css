@@ -256,6 +256,7 @@
   border:          1px solid var(--border);
   border-radius:   min(var(--form-radius), 5px);
 }
+.ff-choice input[type="radio"] + .ff-mark { border-radius: 50%; }
 .ff-choice:has(:checked) .ff-mark { background: var(--text-accent); border-color: var(--text-accent); color: var(--accent-ink); }
 
 .ff-star { cursor: pointer; padding: 3px; color: var(--border); border-radius: 6px; transition: color 0.1s, transform 0.1s; }
