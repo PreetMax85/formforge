@@ -11,10 +11,11 @@ interface ThemedFormProps {
   /** Set when the form sits inside another page rather than being the page. */
   embedded?:  boolean;
   onProgress?: (progress: number) => void;
+  onSubmitted?: () => void;
 }
 
 /** A form on its theme's stage, with the effect following the respondent. */
-export default function ThemedForm({ formConfig, mode, embedded, onProgress }: ThemedFormProps) {
+export default function ThemedForm({ formConfig, mode, embedded, onProgress, onSubmitted }: ThemedFormProps) {
   const stageRef = useRef<ThemeStageHandle>(null);
   const [progress, setProgress] = useState(0);
   const theme = normalizeThemeKey(formConfig.theme);
@@ -26,7 +27,10 @@ export default function ThemedForm({ formConfig, mode, embedded, onProgress }: T
         mode={mode}
         embedded={embedded}
         onProgress={(next) => { setProgress(next); onProgress?.(next); }}
-        onSubmitted={(from) => stageRef.current?.playFinale(from)}
+        onSubmitted={(from) => {
+          stageRef.current?.playFinale(from);
+          onSubmitted?.();
+        }}
       />
     </ThemeStage>
   );

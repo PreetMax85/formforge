@@ -40,8 +40,7 @@ interface FormRendererProps {
   formConfig: FormConfig;
   mode:       'preview' | 'live';
   /**
-   * Inside another page: headings start a level lower, and Enter only advances
-   * while focus is in the form.
+   * Inside another page: headings start a level lower.
    */
   embedded?:    boolean;
   /** Share of the form that is done, from 0 to 1. */
@@ -212,13 +211,14 @@ export function FormRenderer({ formConfig, mode, embedded = false, onProgress, o
       // Leave Enter alone where it already means something: new lines,
       // pressing a button or link, opening a select.
       if (tag === 'textarea' || tag === 'button' || tag === 'a' || tag === 'select') return;
-      if (embedded && !rootRef.current?.contains(e.target as Node)) return;
+      // Enter elsewhere on the page (a theme switch, a link) is not ours.
+      if (e.target !== document.body && !rootRef.current?.contains(e.target as Node)) return;
       e.preventDefault();
       handleNextRef.current();
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [embedded]);
+  }, []);
 
   /* ── Submit ──────────────────────────────────────────────────── */
   function handleSubmit() {

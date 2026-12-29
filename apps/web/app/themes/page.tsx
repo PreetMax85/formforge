@@ -11,14 +11,16 @@ export const metadata: Metadata = {
 /** Public page to try each theme full screen. Nothing typed here is sent anywhere. */
 export default function ThemesPage() {
   return (
-    <ThemeDemo
-      className="h-dvh"
-      lead={
-        <Link href="/" className="flex items-center gap-1.5 text-sm text-[#b4b4bf] hover:text-white">
-          <ArrowLeft size={14} aria-hidden="true" />
-          FormForge
-        </Link>
-      }
-    />
+    <main>
+      <ThemeDemo
+        className="h-dvh"
+        lead={
+          <Link href="/" className="flex items-center gap-1.5 text-sm text-[#b4b4bf] hover:text-white">
+            <ArrowLeft size={14} aria-hidden="true" />
+            FormForge
+          </Link>
+        }
+      />
+    </main>
   );
 }

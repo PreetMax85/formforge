@@ -19,10 +19,12 @@ interface ThemeDemoProps {
   className: string;
   /** Extra content at the start of the switch bar. */
   lead?: ReactNode;
+  /** Set when the demo is one part of a page, which then owns the top heading. */
+  embedded?: boolean;
 }
 
 /** Theme, accent and effect switches above a real two-question form that sends nothing. */
-export default function ThemeDemo({ className, lead }: ThemeDemoProps) {
+export default function ThemeDemo({ className, lead, embedded = false }: ThemeDemoProps) {
   const [theme, setTheme] = useState<ThemeKey>('blossom');
   const [accent, setAccent] = useState<string>();
   const [effect, setEffect] = useState(true);
@@ -33,7 +35,8 @@ export default function ThemeDemo({ className, lead }: ThemeDemoProps) {
   const chosen = resolveAccent(theme, accent);
 
   return (
-    <div className={`flex flex-col bg-[#141417] text-[#ededf0] ${className}`}>
+    // Blocked from session replay: nothing done in the sample is recorded anywhere.
+    <div data-sentry-block className={`flex flex-col bg-[#141417] text-[#ededf0] ${className}`}>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-[#2a2a31] px-3 py-2.5">
         {lead}
         {/* One scrolling row on phones, so the form starts higher. */}
@@ -80,8 +83,10 @@ export default function ThemeDemo({ className, lead }: ThemeDemoProps) {
         <ThemedForm
           key={run}
           mode="preview"
-          embedded
-          onProgress={(progress) => { finished.current = progress === 1; }}
+          embedded={embedded}
+          // Only a submitted sample restarts on a theme change; answers in progress stay.
+          onSubmitted={() => { finished.current = true; }}
+          onProgress={(progress) => { if (progress < 1) finished.current = false; }}
           formConfig={{
             id: 'sample', slug: 'theme-sample', title: 'Weekend retreat feedback',
             description: 'Two quick questions. Nothing you answer here is saved or sent.',
