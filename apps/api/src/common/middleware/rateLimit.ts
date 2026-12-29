@@ -43,6 +43,21 @@ export function isDraftSaveCall(req: Pick<Request, 'path'>): boolean {
 /** The tRPC path the public form posts anonymous timing to, un-batched. */
 export const VISIT_PATH = '/trpc/analytics.recordVisit';
 
+/**
+ * True for a request that names the visit procedure by any route other than
+ * its own path, such as a tRPC batch. visitLimiter matches the path, so those
+ * would slip past it; the form never sends them.
+ */
+export function isDisguisedVisitCall(req: Pick<Request, 'path'>): boolean {
+  let path = req.path;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // Malformed escapes: judge the raw text.
+  }
+  return req.path !== VISIT_PATH && path.includes('analytics.recordVisit');
+}
+
 export const globalLimiter = rateLimit({
   windowMs:        15 * 60 * 1000,
   max:             200,

@@ -22,7 +22,7 @@ import {
   submissionLimiter,
   viewLimiter,
   draftSaveLimiter,
-  DRAFT_SAVE_PATH, VISIT_PATH, visitLimiter,
+  DRAFT_SAVE_PATH, VISIT_PATH, visitLimiter, isDisguisedVisitCall,
 } from './common/middleware/rateLimit';
 import { optionalAuth } from './common/middleware/optionalAuth';
 import { asyncHandler } from './common/utils/asyncHandler';
@@ -97,6 +97,10 @@ export function createApp(): express.Application {
 
   // Anonymous per-question timing from public forms, likewise on its own budget.
   app.use(VISIT_PATH, visitLimiter);
+  app.use((req, res, next) => {
+    if (!isDisguisedVisitCall(req)) return next();
+    res.status(400).json({ success: false, error: 'Send this request on its own.' });
+  });
 
   app.use(optionalAuth);
 

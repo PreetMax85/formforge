@@ -2,7 +2,6 @@ CREATE TABLE "form_visits" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"form_id" uuid NOT NULL,
 	"steps" jsonb NOT NULL,
-	"last_field_id" uuid NOT NULL,
 	"submitted" boolean DEFAULT false NOT NULL,
 	"created_at" timestamp DEFAULT now() NOT NULL,
 	"updated_at" timestamp DEFAULT now() NOT NULL

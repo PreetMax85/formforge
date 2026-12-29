@@ -7,6 +7,7 @@ export const MAX_STEP_MS = 10 * 60 * 1000;
 /**
  * What the public form reports about one visit. No answers and nothing about
  * the person: a random id, which questions were shown and for how long.
+ * `steps` are in the order the questions were first reached.
  */
 export const RecordVisitSchema = z.object({
   slug:      z.string().max(100),
@@ -15,8 +16,6 @@ export const RecordVisitSchema = z.object({
     fieldId: z.string().uuid(),
     ms:      z.number().int().min(0).max(MAX_STEP_MS),
   })).min(1).max(MAX_DRAFT_FIELDS),
-  /** The question on screen at the time of the report. */
-  lastFieldId: z.string().uuid(),
   submitted:   z.boolean(),
 });
 

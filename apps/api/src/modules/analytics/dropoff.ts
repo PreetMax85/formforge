@@ -3,12 +3,13 @@ import type { DropoffInsights, QuestionDropoff, WordingResult } from '@repo/shar
 /** A visit that has not moved for this long, unsubmitted, is over. */
 export const QUIET_AFTER_MS = 30 * 60 * 1000;
 export const MINIMUM_VISITS = 20;
+/** How much of a question's text is kept with a visit. */
+export const WORDING_LIMIT = 200;
 
 export interface VisitStep { fieldId: string; ms: number; wording: string }
 
 export interface Visit {
   steps: VisitStep[];
-  lastFieldId: string;
   submitted: boolean;
   updatedAt: Date;
 }
@@ -39,6 +40,11 @@ export function summarizeVisits(
 ): DropoffInsights {
   const over = visits.filter((v) => v.submitted || now.getTime() - v.updatedAt.getTime() >= QUIET_AFTER_MS);
 
+  // Someone left at the furthest question they reached that still exists. (A
+  // reload restarts the form at the top, so "last on screen" would mislead.)
+  const ids = new Set(questions.map((q) => q.id));
+  const leftAt = new Map(over.filter((v) => !v.submitted).map((v) => [v, [...v.steps].reverse().find((s) => ids.has(s.fieldId))?.fieldId]));
+
   const rows: QuestionDropoff[] = questions.map((question, index) => {
     const current: WordingResult = { reached: 0, left: 0 };
     const earlier: WordingResult = { reached: 0, left: 0 };
@@ -47,9 +53,9 @@ export function summarizeVisits(
       const step = visit.steps.find((s) => s.fieldId === question.id);
       if (!step) continue;
       // A reworded question is counted apart, so the two can be compared.
-      const bucket = step.wording === question.label ? current : earlier;
+      const bucket = step.wording === question.label.slice(0, WORDING_LIMIT) ? current : earlier;
       bucket.reached += 1;
-      if (!visit.submitted && visit.lastFieldId === question.id) bucket.left += 1;
+      if (leftAt.get(visit) === question.id) bucket.left += 1;
       if (bucket === current && step.ms > 0) times.push(step.ms);
     }
     return {
@@ -64,9 +70,11 @@ export function summarizeVisits(
   });
 
   // Most people lost; between equals, the larger share of those who got there.
-  const worst = rows
+  // An exact tie names nobody.
+  const [first, second] = rows
     .filter((r) => r.left > 0)
-    .sort((a, b) => b.left - a.left || b.left / b.reached - a.left / a.reached)[0];
+    .sort((x, y) => y.left - x.left || y.left / y.reached - x.left / x.reached);
+  const worst = first && (!second || second.left !== first.left || second.reached !== first.reached) ? first : undefined;
 
   return {
     visits: over.length,

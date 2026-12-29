@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { QUIET_AFTER_MS, leaveRange, summarizeVisits, type Visit } from './dropoff';
+import { QUIET_AFTER_MS, WORDING_LIMIT, leaveRange, summarizeVisits, type Visit } from './dropoff';
 
 const now = new Date('2026-12-30T12:00:00Z');
 const old = new Date(now.getTime() - QUIET_AFTER_MS - 1);
@@ -8,7 +8,6 @@ const questions = [{ id: 'a', label: 'Name?' }, { id: 'b', label: 'Budget?' }];
 function visit(seen: string[], submitted: boolean, updatedAt = old, wording = 'Budget?'): Visit {
   return {
     steps: seen.map((fieldId) => ({ fieldId, ms: 1000, wording: fieldId === 'a' ? 'Name?' : wording })),
-    lastFieldId: seen.at(-1)!,
     submitted,
     updatedAt,
   };
@@ -25,6 +24,20 @@ describe('summarizeVisits', () => {
   it('leaves out visits that may still be going on', () => {
     const result = summarizeVisits([visit(['a'], false, now)], questions, now);
     expect(result).toMatchObject({ visits: 0, inProgress: 1, worstFieldId: null });
+  });
+
+  it('names nobody when two questions are level', () => {
+    const tied = summarizeVisits([visit(['a'], false), visit(['b'], false)], questions, now);
+    expect(tied.worstFieldId).toBeNull();
+  });
+
+  it('does not call a long question reworded', () => {
+    const label = 'x'.repeat(300);
+    const result = summarizeVisits(
+      [{ steps: [{ fieldId: 'a', ms: 1, wording: label.slice(0, WORDING_LIMIT) }], submitted: true, updatedAt: old }],
+      [{ id: 'a', label }], now,
+    );
+    expect(result.questions[0]).toMatchObject({ reached: 1, earlier: null });
   });
 
   it('keeps an earlier wording apart from the current one', () => {

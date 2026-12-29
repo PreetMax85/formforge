@@ -1,5 +1,5 @@
 {
-  "id": "4b2914b8-0229-4a83-bf9c-2f2f0c96f4bc",
+  "id": "553d2c70-4353-4cf9-a79c-77ae64878c87",
   "prevId": "02410492-e965-43c8-8fde-ee69fb4a1fff",
   "version": "7",
   "dialect": "postgresql",
@@ -217,12 +217,6 @@
         "steps": {
           "name": "steps",
           "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "last_field_id": {
-          "name": "last_field_id",
-          "type": "uuid",
           "primaryKey": false,
           "notNull": true
         },
