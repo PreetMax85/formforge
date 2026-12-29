@@ -6,6 +6,7 @@ import { tokenBlocklist } from './token-blocklist';
 import { forms } from './forms';
 import { fields } from './fields';
 import { formDrafts } from './form-drafts';
+import { formVisits } from './form-visits';
 import { responses } from './responses';
 import { responseAnswers } from './response-answers';
 
@@ -43,4 +44,4 @@ export const sessionsRelations = relations(sessions, ({ one }) => ({
   user: one(users, { fields: [sessions.userId], references: [users.id] }),
 }));
 
-export { users, sessions, tokenBlocklist, forms, formDrafts, fields, responses, responseAnswers };
+export { users, sessions, tokenBlocklist, forms, formDrafts, formVisits, fields, responses, responseAnswers };
