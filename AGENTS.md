@@ -133,10 +133,11 @@ apps/web/
                                         TimeSeries, InsightCards, FieldBreakdown,
                                         OptionBreakdownChart — pie charts per select field)
     form/FormRenderer.tsx             SHARED renderer — used in preview AND live
-    shared/                           LoadingState, ErrorBoundary, EmptyState, QRCodeModal
-    theme/                            ThemeStage, ThemedForm, ThemeChip
+    shared/                           LoadingScreen, ErrorBoundary, EmptyState, QRCodeModal
+    theme/                            ThemeStage, ThemedForm, ThemeDemo, ThemeChip
   app/
-    (marketing)/page.tsx              Landing page
+    (marketing)/page.tsx              Landing page with a live ThemeDemo
+    themes/page.tsx                   Every theme, full screen, sends nothing
     (marketing)/pricing/page.tsx      Pricing page
     (marketing)/explore/page.tsx      Public forms grid
     (auth)/login/page.tsx
