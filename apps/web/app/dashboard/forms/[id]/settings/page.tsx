@@ -76,7 +76,7 @@ function FieldRow({
   );
 }
 
-/* ── Square toggle (Unity-style) ──────────────────────────────────── */
+/* ── Square toggle ────────────────────────────────────────────────── */
 function Toggle({
   value,
   onChange,

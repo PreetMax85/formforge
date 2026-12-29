@@ -2,7 +2,7 @@
 
 A form builder for creators who care about craft.
 Build dynamic forms, publish with custom themes, and collect responses — all
-through a Game Engine Inspector interface.
+on a builder that shows the form itself.
 
 **Live:** [formforge.jdevs.codes](https://formforge.jdevs.codes) · [public API docs](https://formforge.jdevs.codes/docs)
 
@@ -10,9 +10,10 @@ through a Game Engine Inspector interface.
 
 ## Features
 
-- **Form builder** — click a field type (or drag it onto the canvas) and
-  configure it in an inspector panel; 10 field types (short text, long text,
-  email, number, single select, multi-select, checkbox, rating, date, dropdown)
+- **Form builder** — edit the form itself, in its theme: type on it, add
+  questions from a list or a template, reorder by keyboard, buttons or drag; 10
+  field types (short text, long text, email, number, single select,
+  multi-select, checkbox, rating, date, dropdown)
 - **8 themes** with contrast-checked colours; six have a canvas effect that
   builds as the respondent progresses, with a finale on submit
 - **Conditional logic** — show/hide fields based on previous answers (server-side
@@ -62,11 +63,10 @@ formforge/
 │   ├── web/          ← Next.js frontend
 │   │   ├── app/      ← App Router pages (marketing, auth, dashboard, f/[slug])
 │   │   ├── components/
-│   │   │   ├── engine/    ← Game Engine Inspector shell
-│   │   │   ├── builder/   ← Form builder (FieldCard, FieldInspector, BuilderCanvas)
+│   │   │   ├── builder/   ← Canvas, QuestionBlock, Inspector, dialogs
 │   │   │   ├── analytics/ ← Health score, funnels, time-series, insights
 │   │   │   ├── form/      ← FormRenderer (shared preview + live modes)
-│   │   │   ├── shared/    ← QRCodeModal, LoadingState
+│   │   │   ├── shared/    ← QRCodeModal, LoadingScreen
 │   │   │   └── theme/     ← ThemeStage, ThemedForm
 │   │   └── lib/           ← tRPC client, auth, Zustand form store
 │   │

@@ -568,7 +568,7 @@ export default function ResponsesPage({
             marginBottom: '6px',
           }}
         >
-          No assets found in this scene.
+          No responses yet.
         </p>
         <p
           style={{

@@ -49,6 +49,9 @@ export default function ThemeStage({ theme, settings, progress, children, ref }:
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let engine: EffectEngine | null = null;
     let lastRects = '';
+    // A stage scrolled out of view (the landing page demo) need not animate.
+    let onScreen = true;
+    let visibilityChanged = () => {};
 
     function measure(): void {
       const box = root!.getBoundingClientRect();
@@ -79,8 +82,9 @@ export default function ThemeStage({ theme, settings, progress, children, ref }:
         host: {
           requestFrame: (callback) => window.requestAnimationFrame(callback),
           cancelFrame: (handle) => window.cancelAnimationFrame(handle),
-          isHidden: () => document.hidden,
+          isHidden: () => document.hidden || !onScreen,
           onVisibilityChange: (callback) => {
+            visibilityChanged = callback;
             document.addEventListener('visibilitychange', callback);
             return () => document.removeEventListener('visibilitychange', callback);
           },
@@ -95,6 +99,11 @@ export default function ThemeStage({ theme, settings, progress, children, ref }:
       resize();
     }
 
+    const viewport = new IntersectionObserver(([entry]) => {
+      onScreen = entry!.isIntersecting;
+      visibilityChanged();
+    });
+    viewport.observe(root);
     create();
     const observer = new ResizeObserver(resize);
     observer.observe(root);
@@ -108,6 +117,7 @@ export default function ThemeStage({ theme, settings, progress, children, ref }:
       root.removeEventListener('scroll', measure, { capture: true });
       window.clearInterval(timer);
       observer.disconnect();
+      viewport.disconnect();
       engine?.destroy();
       engineRef.current = null;
     };

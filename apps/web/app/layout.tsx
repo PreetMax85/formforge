@@ -27,8 +27,8 @@ const jetbrainsMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "FormForge — The Game Engine for Forms",
-  description: "Build forms like a game developer. Drag, configure, publish — all in a Unity-style inspector.",
+  title: "FormForge: forms people enjoy finishing",
+  description: "Build a form, give it a theme and share the link. One question at a time, on phones and laptops.",
 };
 
 export default function RootLayout({

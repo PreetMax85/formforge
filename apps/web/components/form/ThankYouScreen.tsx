@@ -10,6 +10,7 @@ interface ThankYouScreenProps {
   message: string;
   resetLabel: string;
   onReset: () => void;
+  headingLevel?: 1 | 2;
 }
 
 const SCRAMBLE = '<>[]{}=+*/\\#%&0123456789ABCDEF';
@@ -76,7 +77,8 @@ export function BrushStroke() {
 }
 
 /** Shown after a submission. Each theme arrives in its own way. */
-export function ThankYouScreen({ style, title, message, resetLabel, onReset }: ThankYouScreenProps) {
+export function ThankYouScreen({ style, title, message, resetLabel, onReset, headingLevel = 1 }: ThankYouScreenProps) {
+  const Heading = headingLevel === 1 ? 'h1' : 'h2';
   const headingRef = useRef<HTMLHeadingElement>(null);
 
   // The form has just been replaced: move focus so it is announced.
@@ -89,7 +91,7 @@ export function ThankYouScreen({ style, title, message, resetLabel, onReset }: T
       <div data-keep="column" data-thanks={style} className="ff-column ff-thanks flex w-full max-w-[520px] justify-center">
         <div data-keep="card" className="ff-surface flex w-full flex-col items-center">
           <ThankYouMark style={style} />
-          <h1 ref={headingRef} tabIndex={-1} className="ff-thanks-title">{title}</h1>
+          <Heading ref={headingRef} tabIndex={-1} className="ff-thanks-title">{title}</Heading>
           {style === 'brush' && <BrushStroke />}
           <p className="mt-3 max-w-md text-[15px] leading-7" style={{ color: 'var(--text-secondary)' }}>{message}</p>
           <button type="button" onClick={onReset} className="ff-button-quiet mt-9">
