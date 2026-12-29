@@ -16,7 +16,7 @@ export const forms = pgTable('forms', {
   slug:            varchar('slug',        { length: 100 }).notNull().unique(),
   status:          formStatusEnum('status').notNull().default('draft'),
   visibility:      formVisibilityEnum('visibility').notNull().default('unlisted'),
-  theme:           varchar('theme',       { length: 100 }).notNull().default('minimal'),
+  theme:           varchar('theme',       { length: 100 }).notNull().default('default'),
   themeSettings:   jsonb('theme_settings'),
   allowAnonymous:  boolean('allow_anonymous').notNull().default(true),
   requireEmail:    boolean('require_email').notNull().default(false),
