@@ -76,8 +76,10 @@ export default function PricingPage() {
         paddingTop:  '56px', // navbar offset
       }}
     >
-      {/* ── Nav spacer ─────────────────────────────────────────── */}
-      <div style={{ height: '80px' }} />
+      <p role="note" className="mx-auto mt-6 max-w-xl rounded-lg border border-[#6b5a2a] bg-[#211c10] px-4 py-3 text-center text-sm text-[#f0dca0]">
+        This page is a design mock-up. FormForge is free, and nothing here is for sale.
+      </p>
+      <div style={{ height: '56px' }} />
 
       {/* ── Header ─────────────────────────────────────────────── */}
       <section style={{ padding: '0 24px 80px', textAlign: 'center' }}>
