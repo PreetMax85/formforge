@@ -5,6 +5,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { QRCodeSVG } from 'qrcode.react';
 import { ArrowRight, Check, Copy, ExternalLink, Globe, Lock, X } from 'lucide-react';
 import type { PublishProblem } from '@repo/shared';
+import { useReturnFocus } from './useReturnFocus';
 import { BUTTON, BUTTON_PRIMARY, BUTTON_QUIET, INPUT, MUTED } from './ui';
 
 export type Visibility = 'public' | 'unlisted';
@@ -28,6 +29,7 @@ const CHOICES = [
 /** Mounted while open: lists what is missing, publishes, then hands over the link. */
 export default function PublishDialog(props: PublishDialogProps) {
   const { problems, liveUrl, isUpdate, isPublishing } = props;
+  const returnFocus = useReturnFocus();
   const [visibility, setVisibility] = useState<Visibility>(props.initialVisibility);
   const [published, setPublished] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -48,6 +50,7 @@ export default function PublishDialog(props: PublishDialogProps) {
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/70" />
         <Dialog.Content
+          onCloseAutoFocus={returnFocus}
           className="fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-32px)] w-[min(420px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-[#34343c] bg-[#18181c] p-5 text-[#ededf0]"
         >
           <div className="flex items-center justify-between">

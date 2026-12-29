@@ -5,6 +5,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { Laptop, Smartphone, X } from 'lucide-react';
 import ThemedForm from '~/components/theme/ThemedForm';
 import type { FormConfig } from '~/components/form/FormRenderer';
+import { useReturnFocus } from './useReturnFocus';
 import { BUTTON, BUTTON_QUIET, MUTED } from './ui';
 
 const DEVICES = [
@@ -14,12 +15,13 @@ const DEVICES = [
 
 /** The real renderer, full screen. Nothing typed here is saved or sent. */
 export default function PreviewOverlay({ formConfig, onClose }: { formConfig: FormConfig; onClose: () => void }) {
+  const returnFocus = useReturnFocus();
   const [device, setDevice] = useState<(typeof DEVICES)[number]['id']>('laptop');
 
   return (
     <Dialog.Root open onOpenChange={(open) => { if (!open) onClose(); }}>
       <Dialog.Portal>
-        <Dialog.Content aria-describedby={undefined} className="fixed inset-0 z-50 flex flex-col bg-[#101013] text-[#ededf0]">
+        <Dialog.Content onCloseAutoFocus={returnFocus} aria-describedby={undefined} className="fixed inset-0 z-50 flex flex-col bg-[#101013] text-[#ededf0]">
           <div className="flex items-center gap-3 border-b border-[#26262c] px-3 py-2">
             <Dialog.Title className="text-sm font-semibold">Preview</Dialog.Title>
             <p className={`hidden text-xs sm:block ${MUTED}`}>Nothing is saved or sent.</p>

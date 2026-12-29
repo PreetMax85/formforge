@@ -15,16 +15,18 @@ interface QuestionBlockProps {
   selected: boolean;
   onSelect: () => void;
   onPatch: (patch: Partial<DraftField>) => void;
-  onRenameOption: (index: number, text: string) => void;
+  /** Called when the creator leaves an option whose text they changed. */
+  onRenamed: (before: string, after: string) => void;
   onMove: (to: number) => void;
   onDelete: () => void;
 }
 
 /** The options of a choice question, edited in place. */
-function Options({ field, onPatch, onRenameOption }: Pick<QuestionBlockProps, 'field' | 'onPatch' | 'onRenameOption'>) {
+function Options({ field, onPatch, onRenamed }: Pick<QuestionBlockProps, 'field' | 'onPatch' | 'onRenamed'>) {
   const options = optionsOf(field);
   const listRef = useRef<HTMLUListElement>(null);
   const [focusAt, setFocusAt] = useState<number | null>(null);
+  const textOnFocus = useRef('');
 
   useEffect(() => {
     if (focusAt === null) return;
@@ -54,8 +56,13 @@ function Options({ field, onPatch, onRenameOption }: Pick<QuestionBlockProps, 'f
               value={option}
               aria-label={`Option ${i + 1}`}
               placeholder={`Option ${i + 1}`}
-              onChange={(e) => onRenameOption(i, e.target.value)}
+              onChange={(e) => setOptions(options.map((o, n) => (n === i ? e.target.value : o)))}
+              // Rules follow once the edit is finished: half-typed text can
+              // read the same as another option.
+              onFocus={(e) => { textOnFocus.current = e.currentTarget.value; }}
+              onBlur={(e) => onRenamed(textOnFocus.current, e.currentTarget.value)}
               onKeyDown={(e) => {
+                if (e.nativeEvent.isComposing) return;
                 if (e.key === 'Enter') { e.preventDefault(); add(i + 1); }
                 if (e.key === 'Backspace' && option === '' && options.length > 1) { e.preventDefault(); remove(i); }
               }}
@@ -159,16 +166,16 @@ export default function QuestionBlock(props: QuestionBlockProps) {
         placeholder="Type your question"
         className="ff-question"
       />
-      {(selected || field.description) && (
-        <AutoText
-          value={field.description ?? ''}
-          onChange={(description) => onPatch({ description: description || null })}
-          maxLength={DRAFT_TEXT_LIMITS.fieldDescription}
-          aria-label={`Question ${number} description`}
-          placeholder="Add a description (optional)"
-          className="ff-muted mt-1 text-sm"
-        />
-      )}
+      {/* Always takes its row: appearing on focus moved the buttons below
+          out from under the click that caused it. */}
+      <AutoText
+        value={field.description ?? ''}
+        onChange={(description) => onPatch({ description: description || null })}
+        maxLength={DRAFT_TEXT_LIMITS.fieldDescription}
+        aria-label={`Question ${number} description`}
+        placeholder="Add a description (optional)"
+        className={`ff-muted mt-1 text-sm ${selected || field.description ? '' : 'invisible'}`}
+      />
 
       <div className="mt-4">
         {isChoiceType(field.type) ? <Options {...props} /> : <InputPreview field={field} />}

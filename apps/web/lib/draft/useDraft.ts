@@ -13,7 +13,6 @@ export interface UseDraft {
   content: DraftContent | null;
   status: SaveStatus;
   statusMessage: string | null;
-  savedAt: Date | null;
   slug: string | null;
   formStatus: 'draft' | 'published' | 'archived' | null;
   hasBeenPublished: boolean;
@@ -21,7 +20,6 @@ export interface UseDraft {
   restorable: DraftMirror | null;
   /** The one way to change content: it is shown at once and autosaved. */
   setContent(recipe: (draft: DraftContent) => DraftContent): void;
-  flushNow(): Promise<SaveStatus>;
   restore(): void;
   dismissRestore(): void;
   publish(visibility: 'public' | 'unlisted'): Promise<boolean>;
@@ -75,7 +73,6 @@ export function useDraft(formId: string): UseDraft {
   const [content, setShown] = useState<DraftContent | null>(null);
   const [status, setStatus] = useState<SaveStatus>('saved');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [revision, setRevision] = useState(0);
   const [publishedRevision, setPublishedRevision] = useState<number | null>(null);
   // Kept apart from `loaded`, which restarts the save controller when it changes.
@@ -150,7 +147,6 @@ export function useDraft(formId: string): UseDraft {
         setStatusMessage(s.message);
         setRevision(s.revision);
         if (s.status === 'saved') {
-          setSavedAt(new Date());
           clearMirror(formId);
         } else if (s.revision !== seenRevision && controller.hasPendingChanges() && contentRef.current) {
           // A save of older content moved the revision on while newer edits
@@ -168,7 +164,6 @@ export function useDraft(formId: string): UseDraft {
     setPublishedRevision(data.publishedRevision);
     setFormStatus(data.status);
     setSlug(data.slug);
-    setSavedAt(new Date(data.updatedAt));
     setStatus('saved');
     setStatusMessage(null);
     setRestorable(readMirror(formId, data.revision));
@@ -223,11 +218,6 @@ export function useDraft(formId: string): UseDraft {
     return () => window.removeEventListener('beforeunload', warn);
   }, [needsWarning]);
 
-  const flushNow = useCallback(
-    (): Promise<SaveStatus> => controllerRef.current?.flush() ?? Promise.resolve<SaveStatus>('saved'),
-    [],
-  );
-
   const restore = useCallback(() => {
     if (!restorable) return;
     const mirror = restorable;
@@ -279,7 +269,6 @@ export function useDraft(formId: string): UseDraft {
     setShown(res.data.content);
     setPublishedRevision(res.data.publishedRevision);
     setFormStatus(res.data.status);
-    setSavedAt(new Date(res.data.updatedAt));
     setRestorable(null);
     clearMirror(formId);
   }, [discardAsync, formId]);
@@ -293,14 +282,12 @@ export function useDraft(formId: string): UseDraft {
     content,
     status,
     statusMessage,
-    savedAt,
     slug,
     formStatus,
     hasBeenPublished: publishedRevision !== null,
     hasUnpublishedChanges: publishedRevision !== null && (revision !== publishedRevision || status !== 'saved'),
     restorable,
     setContent,
-    flushNow,
     restore,
     dismissRestore,
     publish,

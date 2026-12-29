@@ -78,21 +78,18 @@ export function updateQuestion(fields: DraftField[], id: string, patch: Partial<
 }
 
 /**
- * Rewrites one option. Logic rules that matched the old text follow it, so
- * fixing a typo does not silently break "show this when …".
+ * Keeps logic rules pointing at an option after its text changed from `before`
+ * to `after`, so fixing a typo does not silently break "show this when …".
+ * Does nothing when either text is empty or shared with another option.
  */
-export function renameOption(fields: DraftField[], id: string, index: number, text: string): DraftField[] {
-  const field = fields.find((f) => f.id === id);
-  if (!field) return fields;
-  const options = optionsOf(field);
-  const before = options[index];
-  if (before === undefined) return fields;
-  // Two options with the same text cannot be told apart, so leave rules alone.
-  const unique = options.filter((o) => o === before).length === 1;
+export function relinkRules(fields: DraftField[], id: string, before: string, after: string): DraftField[] {
+  const source = fields.find((f) => f.id === id);
+  if (!source || before === after || before === '' || after === '') return fields;
+  const options = optionsOf(source);
+  if (options.includes(before) || options.filter((o) => o === after).length !== 1) return fields;
   return fields.map((f) => {
-    if (f.id === id) return { ...f, config: { ...f.config, options: options.map((o, i) => (i === index ? text : o)) } };
-    if (!unique || !f.conditions?.rules.some((r) => r.sourceFieldId === id && r.value === before)) return f;
-    const rules = f.conditions.rules.map((r) => (r.sourceFieldId === id && r.value === before ? { ...r, value: text } : r));
+    if (!f.conditions?.rules.some((r) => r.sourceFieldId === id && r.value === before)) return f;
+    const rules = f.conditions.rules.map((r) => (r.sourceFieldId === id && r.value === before ? { ...r, value: after } : r));
     return { ...f, conditions: { ...f.conditions, rules } };
   });
 }
@@ -199,14 +196,16 @@ export const TEMPLATES: readonly Template[] = [
 export function applyTemplate(content: DraftContent, template: Template): DraftContent {
   const built = template.build();
   const untitled = content.title.trim() === '' || content.title === 'Untitled Form';
+  // Thank-you text the creator wrote stays; the database defaults do not count.
+  const own = (text: string | null, standard: string) => (text && text !== standard ? text : null);
   return {
     ...content,
     theme: template.theme,
     themeSettings: { effect: true },
     title: untitled ? built.title : content.title,
     description: content.description || built.description,
-    thankYouTitle: built.thankYouTitle,
-    thankYouMessage: built.thankYouMessage,
+    thankYouTitle: own(content.thankYouTitle, 'Thank you!') ?? built.thankYouTitle,
+    thankYouMessage: own(content.thankYouMessage, 'Your response has been recorded.') ?? built.thankYouMessage,
     fields: built.fields,
   };
 }

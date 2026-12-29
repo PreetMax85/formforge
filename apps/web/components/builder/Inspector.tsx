@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ArrowDown, ArrowUp, Check, Play, Trash2 } from 'lucide-react';
 import {
   DRAFT_TEXT_LIMITS, THEME_KEYS, THEME_REGISTRY, resolveAccent,
@@ -108,6 +108,30 @@ export function ThemePanel({ content, onTheme, onSettings, onPlayFinale }: Theme
   );
 }
 
+/** A number box that keeps what is typed: rewriting "1.0" as "1" mid-typing turned 1.05 into 15. */
+function NumberInput({ value, onChange }: { value: number | undefined; onChange: (value: number | undefined) => void }) {
+  const [text, setText] = useState(value === undefined ? '' : String(value));
+  // Follow changes made elsewhere (undo, reload, another question).
+  const parsed = text === '' ? undefined : Number(text);
+  const [seen, setSeen] = useState(value);
+  if (value !== seen) {
+    setSeen(value);
+    if (value !== parsed) setText(value === undefined ? '' : String(value));
+  }
+  return (
+    <input
+      type="number"
+      className={`${INPUT} mt-1`}
+      value={text}
+      placeholder="Any"
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(e.target.value === '' ? undefined : Number(e.target.value));
+      }}
+    />
+  );
+}
+
 const TEXT_INPUT_TYPES = new Set<DraftField['type']>(['short_text', 'long_text', 'email', 'number', 'dropdown']);
 
 interface QuestionPanelProps {
@@ -123,7 +147,7 @@ export function QuestionPanel({ field, fields, onPatch, onMove, onDelete }: Ques
   const index = fields.findIndex((f) => f.id === field.id);
   const kind = questionKind(field.type);
   const setConfig = (patch: Record<string, unknown>) => onPatch({ config: { ...field.config, ...patch } });
-  const numberValue = (key: string) => (typeof field.config[key] === 'number' ? String(field.config[key]) : '');
+  const numberValue = (key: string) => (typeof field.config[key] === 'number' ? field.config[key] : undefined);
 
   return (
     <>
@@ -155,7 +179,7 @@ export function QuestionPanel({ field, fields, onPatch, onMove, onDelete }: Ques
             {(['min', 'max'] as const).map((key) => (
               <label key={key} className="text-[13px]">
                 {key === 'min' ? 'Smallest' : 'Largest'}
-                <input type="number" className={`${INPUT} mt-1`} value={numberValue(key)} placeholder="Any" onChange={(e) => setConfig({ [key]: e.target.value === '' ? undefined : Number(e.target.value) })} />
+                <NumberInput key={`${field.id}-${key}`} value={numberValue(key)} onChange={(n) => setConfig({ [key]: n })} />
               </label>
             ))}
           </div>

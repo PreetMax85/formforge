@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { DraftContentSchema, findPublishProblems, type DraftContent } from '@repo/shared';
-import { TEMPLATES, applyTemplate, createQuestion, moveQuestion, removeQuestion, renameOption, restoreQuestion } from './questions';
+import { TEMPLATES, applyTemplate, createQuestion, moveQuestion, relinkRules, removeQuestion, restoreQuestion } from './questions';
 
 const empty: DraftContent = {
   title: 'Untitled Form', description: null, theme: 'minimal', themeSettings: { effect: true },
-  thankYouTitle: 'Thank you!', thankYouMessage: 'Recorded.', fields: [],
+  thankYouTitle: 'Thank you!', thankYouMessage: 'Your response has been recorded.', fields: [],
 };
 
 function linked() {
@@ -22,6 +22,12 @@ describe('templates', () => {
     expect(DraftContentSchema.safeParse(content).success).toBe(true);
     expect(findPublishProblems(content)).toEqual([]);
     expect(content.theme).toBe(template.theme);
+  });
+
+  it('keeps thank-you text the creator wrote', () => {
+    const content = applyTemplate({ ...empty, thankYouMessage: 'Cheers, Sam' }, TEMPLATES[0]!);
+    expect(content.thankYouMessage).toBe('Cheers, Sam');
+    expect(content.thankYouTitle).toBe('Thank you!');
   });
 
   it('keeps a title the creator already chose', () => {
@@ -65,17 +71,21 @@ describe('moveQuestion', () => {
   });
 });
 
-describe('renameOption', () => {
-  it('carries logic rules along with the option they matched', () => {
+describe('relinkRules', () => {
+  const withOptions = (fields: DraftContent['fields'], options: string[]) =>
+    fields.map((f, i) => (i === 0 ? { ...f, config: { options } } : f));
+
+  it('carries a rule along with the option it matched', () => {
     const { source, fields } = linked();
-    const renamed = renameOption(fields, source.id, 0, 'Yes');
-    expect(renamed[0]!.config.options).toEqual(['Yes', 'Option 2']);
-    expect(renamed[1]!.conditions!.rules[0]!.value).toBe('Yes');
+    const edited = withOptions(fields, ['Yes', 'Option 2']);
+    expect(relinkRules(edited, source.id, 'Option 1', 'Yes')[1]!.conditions!.rules[0]!.value).toBe('Yes');
   });
 
-  it('leaves rules alone while two options read the same', () => {
+  it('leaves the rule alone when the new text is another option, or the old one still exists', () => {
     const { source, fields } = linked();
-    const same = renameOption(fields, source.id, 1, 'Option 1');
-    expect(renameOption(same, source.id, 0, 'Other')[1]!.conditions!.rules[0]!.value).toBe('Option 1');
+    const collided = withOptions(fields, ['Option 2', 'Option 2']);
+    expect(relinkRules(collided, source.id, 'Option 1', 'Option 2')).toBe(collided);
+    const twin = withOptions(fields, ['Other', 'Option 1']);
+    expect(relinkRules(twin, source.id, 'Option 1', 'Other')).toBe(twin);
   });
 });

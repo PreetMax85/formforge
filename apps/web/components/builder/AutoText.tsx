@@ -33,7 +33,8 @@ export default function AutoText({ value, onChange, onKeyDown, className = '', .
       value={value}
       onChange={(e) => onChange(e.target.value.replace(/\n/g, ' '))}
       onKeyDown={(e) => {
-        if (e.key === 'Enter') {
+        // Enter while composing (IME) picks a word; it is not ours.
+        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
           e.preventDefault();
           e.currentTarget.blur();
         }

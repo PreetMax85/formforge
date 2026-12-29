@@ -21,7 +21,7 @@ import { useDelayedLoading } from '~/lib/hooks/useDelayedLoading';
 import { useDraft } from '~/lib/draft/useDraft';
 import {
   applyTemplate, createQuestion, insertQuestion, moveQuestion, removeQuestion,
-  renameOption, restoreQuestion, updateQuestion, type QuestionType,
+  relinkRules, restoreQuestion, updateQuestion, type QuestionType,
 } from '~/lib/builder/questions';
 
 /** Below this width the inspector is a bottom sheet instead of a side panel. */
@@ -76,6 +76,8 @@ export default function BuilderPage() {
   const [publishOpen, setPublishOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const canvasRef = useRef<CanvasHandle>(null);
+  // Where focus was before the add menu, to go back there if nothing is picked.
+  const addOpener = useRef<HTMLElement | null>(null);
   const isWide = useIsWide();
 
   const fields = content?.fields ?? [];
@@ -92,11 +94,7 @@ export default function BuilderPage() {
   }
 
   function add(type: QuestionType, index = fields.length) {
-    // One more than the limit would make every later save fail.
-    if (fields.length >= MAX_DRAFT_FIELDS) {
-      toast.error(`This form has the maximum of ${MAX_DRAFT_FIELDS} questions.`);
-      return;
-    }
+    if (atLimit()) return;
     const question = createQuestion(type);
     editFields((prev) => insertQuestion(prev, question, index));
     setSelectedId(question.id);
@@ -107,6 +105,16 @@ export default function BuilderPage() {
     editFields((prev) => moveQuestion(prev, id, to));
   }
 
+  const fieldCount = useRef(0);
+  fieldCount.current = fields.length;
+
+  function atLimit(): boolean {
+    // One more than the limit would make every later save fail.
+    if (fieldCount.current < MAX_DRAFT_FIELDS) return false;
+    toast.error(`This form has the maximum of ${MAX_DRAFT_FIELDS} questions.`);
+    return true;
+  }
+
   function remove(id: string) {
     const { removed } = removeQuestion(fields, id);
     if (!removed) return;
@@ -114,7 +122,7 @@ export default function BuilderPage() {
     setSelectedId(null);
     setSheetOpen(false);
     toast(`Question ${removed.index + 1} deleted`, {
-      action: { label: 'Undo', onClick: () => editFields((prev) => restoreQuestion(prev, removed)) },
+      action: { label: 'Undo', onClick: () => { if (!atLimit()) editFields((prev) => restoreQuestion(prev, removed)); } },
       duration: 8000,
     });
   }
@@ -130,6 +138,10 @@ export default function BuilderPage() {
       return;
     }
     if (e.metaKey || e.ctrlKey) return;
+    // A focused control keeps its own keys: Backspace on a switch or arrows on
+    // a button must not delete or move a question.
+    const free = target === document.body || target.matches('[data-question-button]');
+    if (!free && e.key !== '/' && e.key !== 'Escape') return;
     const index = fields.findIndex((f) => f.id === selectedId);
     if (e.key === '/') {
       e.preventDefault();
@@ -262,6 +274,7 @@ export default function BuilderPage() {
         liveUrl={isLive ? liveUrl : null}
         publishLabel={isLive ? 'Publish changes' : 'Publish'}
         onReload={draft.reload}
+        unsavable={draft.status === 'offline' || draft.status === 'error' || draft.status === 'conflict'}
         onDiscard={discard}
         onPreview={() => setPreviewOpen(true)}
         onPublish={() => setPublishOpen(true)}
@@ -276,7 +289,7 @@ export default function BuilderPage() {
             onSelect={setSelectedId}
             onContent={edit}
             onPatch={(id, patch) => editFields((prev) => updateQuestion(prev, id, patch))}
-            onRenameOption={(id, index, text) => editFields((prev) => renameOption(prev, id, index, text))}
+            onRenamed={(id, before, after) => editFields((prev) => relinkRules(prev, id, before, after))}
             onMove={move}
             onDelete={remove}
             onAddAt={setAddAt}
@@ -316,15 +329,23 @@ export default function BuilderPage() {
             <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
             <Dialog.Content
               aria-describedby={undefined}
-              // Focus goes to the new question, not back to the button.
-              onCloseAutoFocus={(e) => e.preventDefault()}
+              onOpenAutoFocus={() => { addOpener.current = document.activeElement as HTMLElement | null; }}
+              onCloseAutoFocus={(e) => {
+                e.preventDefault();
+                addOpener.current?.focus();
+              }}
               className="ff-menu fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-32px)] w-[min(620px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-xl border border-[#34343c] bg-[#18181c] p-4 text-[#ededf0]"
             >
               <div className="mb-3 flex items-center justify-between">
                 <Dialog.Title className="text-sm font-semibold">Add a question</Dialog.Title>
                 <Dialog.Close aria-label="Close" className={BUTTON_QUIET}><X size={16} aria-hidden="true" /></Dialog.Close>
               </div>
-              <TypePicker onPick={(type) => { setAddAt(null); add(type, addAt); }} />
+              <TypePicker onPick={(type) => {
+                // Focus goes to the new question, not back where it was.
+                addOpener.current = null;
+                setAddAt(null);
+                add(type, addAt);
+              }} />
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>
@@ -361,11 +382,12 @@ export default function BuilderPage() {
           onClose={() => setPublishOpen(false)}
           onGoTo={(fieldId) => {
             setPublishOpen(false);
-            if (fieldId) {
-              setSelectedId(fieldId);
-              // After the dialog has handed focus back.
-              window.setTimeout(() => canvasRef.current?.focusQuestion(fieldId), 80);
-            }
+            setSelectedId(fieldId);
+            // After the dialog has handed focus back.
+            window.setTimeout(() => {
+              if (fieldId) canvasRef.current?.focusQuestion(fieldId);
+              else canvasRef.current?.focusFormProblem();
+            }, 80);
           }}
         />
       )}

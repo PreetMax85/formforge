@@ -15,6 +15,8 @@ interface TopBarProps {
   canDiscard: boolean;
   liveUrl: string | null;
   publishLabel: string;
+  /** Edits exist that cannot reach the server right now. */
+  unsavable: boolean;
   onReload: () => void;
   onDiscard: () => void;
   onPreview: () => void;
@@ -53,7 +55,13 @@ function SaveState({ status, statusMessage, onReload }: Pick<TopBarProps, 'statu
 export default function TopBar(props: TopBarProps) {
   return (
     <header className="flex h-13 shrink-0 items-center gap-2 border-b border-[#26262c] px-2 sm:px-3">
-      <Link href={`/dashboard/forms/${props.formId}`} aria-label="Back to form overview" className={BUTTON_QUIET}>
+      <Link
+        href={`/dashboard/forms/${props.formId}`}
+        aria-label="Back to form overview"
+        className={BUTTON_QUIET}
+        // In-app navigation skips the browser's "Leave site?" prompt.
+        onClick={(e) => { if (props.unsavable && !window.confirm('Your latest changes are not saved. Leave anyway?')) e.preventDefault(); }}
+      >
         <ArrowLeft size={16} aria-hidden="true" />
       </Link>
       <h1 className="hidden max-w-[24ch] truncate text-sm font-semibold md:block">{props.title || 'Untitled form'}</h1>

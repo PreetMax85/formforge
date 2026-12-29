@@ -17,6 +17,8 @@ export interface CanvasHandle {
   playFinale(): void;
   /** Scrolls to a question and puts the cursor in its text. */
   focusQuestion(id: string): void;
+  /** Goes to a missing title, or to the question types when there are none. */
+  focusFormProblem(): void;
 }
 
 interface CanvasProps {
@@ -25,7 +27,8 @@ interface CanvasProps {
   onSelect:       (id: string | null) => void;
   onContent:      (patch: Partial<DraftContent>) => void;
   onPatch:        (id: string, patch: Partial<DraftField>) => void;
-  onRenameOption: (id: string, index: number, text: string) => void;
+  /** An option's text was changed from `before` to `after`. */
+  onRenamed:      (id: string, before: string, after: string) => void;
   onMove:         (id: string, to: number) => void;
   onDelete:       (id: string) => void;
   /** Opens the add menu; the new question goes at `index`. */
@@ -56,6 +59,12 @@ export default function Canvas(props: CanvasProps) {
       stageRef.current?.playFinale(box && { x: box.x + box.width / 2, y: box.y + box.height / 2 });
       window.clearTimeout(resetTimer.current);
       resetTimer.current = window.setTimeout(() => stageRef.current?.resetFinale(), 4500);
+    },
+    focusFormProblem() {
+      const title = rootRef.current?.querySelector<HTMLTextAreaElement>('[aria-label="Form title"]');
+      const target = title?.value.trim() ? rootRef.current?.querySelector<HTMLElement>('.ff-pick') : title;
+      target?.scrollIntoView({ block: 'center' });
+      target?.focus({ preventScroll: true });
     },
     focusQuestion(id) {
       const block = rootRef.current?.querySelector(`[data-question="${id}"]`);
@@ -136,7 +145,7 @@ export default function Canvas(props: CanvasProps) {
                           selected={field.id === selectedId}
                           onSelect={() => onSelect(field.id)}
                           onPatch={(patch) => props.onPatch(field.id, patch)}
-                          onRenameOption={(i, text) => props.onRenameOption(field.id, i, text)}
+                          onRenamed={(before, after) => props.onRenamed(field.id, before, after)}
                           onMove={(to) => props.onMove(field.id, to)}
                           onDelete={() => props.onDelete(field.id)}
                         />
