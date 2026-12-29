@@ -96,7 +96,8 @@ packages/shared/src/
                                         FormInsightIcon, FunnelStage, DropoffRow,
                                         OptionBreakdown — defined ONLY here
   errors/ApiError.ts                  Shared between frontend and backend
-  constants/index.ts                  FIELD_TYPES, THEMES, HTTP_STATUS, THEME_META
+  constants/index.ts                  FIELD_TYPES, HTTP_STATUS
+  themes/                             Theme registry and helpers (section 14)
   utils/
     conditionalLogic.ts               resolveVisibleFieldGraph()
     buildFieldZodSchema.ts            buildFieldZodSchema() + validateResponseAnswers() —
@@ -119,6 +120,7 @@ packages/db/src/
 
 apps/web/
   lib/
+    effects/                          Theme effect engine and effects
     auth.ts                           In-memory token management
     trpc.ts                           (deleted — orphan, real client in providers/global.tsx)
     store/formStore.ts                Zustand form runtime store (no getVisibleFields —
@@ -130,8 +132,8 @@ apps/web/
                                         TimeSeries, InsightCards, FieldBreakdown,
                                         OptionBreakdownChart — pie charts per select field)
     form/FormRenderer.tsx             SHARED renderer — used in preview AND live
-    shared/                           LoadingState, ErrorBoundary, EmptyState, QRCodeModal,
-                                        ThemeBackground
+    shared/                           LoadingState, ErrorBoundary, EmptyState, QRCodeModal
+    theme/                            ThemeStage, ThemedForm, ThemeChip
   app/
     (marketing)/page.tsx              Landing page
     (marketing)/pricing/page.tsx      Pricing page
@@ -555,22 +557,26 @@ have `getVisibleFields`/`getProgress` methods — `FormRenderer` calls
 
 ---
 
-## 14. Public Form Theme Injection
+## 14. Themes
+
+A theme is data plus an optional canvas effect.
+
+- `packages/shared/src/themes/` is the only theme list: `THEME_REGISTRY`,
+  `normalizeThemeKey` (every reader of a stored theme key uses it),
+  `resolveAccent` and `themeCssVariables`. Creators change only the accent and
+  an effect switch (`forms.theme_settings`). Contrast is enforced by tests.
+- `apps/web/lib/effects/` holds one engine and one file per effect, with no
+  React imports.
+- `ThemeStage` paints background and effect behind transparent children.
+  `ThemedForm` is `ThemeStage` plus `FormRenderer`, and is how a form is shown:
 
 ```tsx
-<div data-theme={form.theme} className="min-h-screen bg-[var(--bg-primary)]">
-  {['matrix', 'jujutsu-kaisen', 'ghost-of-tsushima', 'karan-aujla-concert'].includes(form.theme) && (
-    <ThemeBackground theme={form.theme} />
-  )}
-  <FormRenderer formConfig={form} theme={form.theme} mode="live" />
+<div className="h-dvh">
+  <ThemedForm formConfig={form} mode="live" />
 </div>
 ```
 
-`ThemeBackground` renders for 4 themes (matrix, jujutsu-kaisen,
-ghost-of-tsushima, karan-aujla-concert). Creator dashboard always uses
-`:root` Game Engine Inspector variables. Public form uses `data-theme`
-attribute to override CSS variables. All 8 themes defined in `globals.css`
-as `[data-theme="..."]` blocks.
+Never give `FormRenderer` an opaque background: it would hide the effect.
 
 ---
 
