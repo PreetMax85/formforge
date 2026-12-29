@@ -1,6 +1,6 @@
 import {
   pgTable, pgEnum, uuid, varchar, text,
-  boolean, timestamp, integer,
+  boolean, timestamp, integer, jsonb,
 } from 'drizzle-orm/pg-core';
 import { users } from './users';
 
@@ -17,6 +17,7 @@ export const forms = pgTable('forms', {
   status:          formStatusEnum('status').notNull().default('draft'),
   visibility:      formVisibilityEnum('visibility').notNull().default('unlisted'),
   theme:           varchar('theme',       { length: 100 }).notNull().default('default'),
+  themeSettings:   jsonb('theme_settings'),
   allowAnonymous:  boolean('allow_anonymous').notNull().default(true),
   requireEmail:    boolean('require_email').notNull().default(false),
   showProgressBar: boolean('show_progress_bar').notNull().default(true),
