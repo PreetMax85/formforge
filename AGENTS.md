@@ -82,6 +82,8 @@ apps/api/src/
                                         getFieldOptionBreakdowns() +
                                         averageDropoffRate()
       analytics.service.test.ts       8 Vitest tests
+      insights.service.ts             recordVisit() + getDropoffInsights()
+      dropoff.ts                      summarizeVisits() — pure, tested
 
 packages/shared/src/
   index.ts                             Re-exports everything
@@ -115,6 +117,7 @@ packages/db/src/
     fields.ts
     responses.ts
     response-answers.ts
+    form-visits.ts                    Anonymous drop-off records, no answers
   migrations/                         drizzle-kit generate output — never use push
   seed.ts                             Idempotent seed script (750 responses, 3 themed forms)
 
@@ -292,6 +295,7 @@ export const refreshLimiter       // Applied to token refresh only (60/15min)
 export const submissionLimiter    // Applied to public form submission (5/15min)
 export const viewLimiter          // Applied to view-count increments (60/15min)
 export const passwordResetLimiter // Applied to forgot/reset-password only
+export const visitLimiter         // Anonymous drop-off timing (globalLimiter skips it)
 ```
 
 `viewLimiter` is separate from `submissionLimiter` so view-count tracking isn't
