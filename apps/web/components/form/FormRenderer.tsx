@@ -288,7 +288,7 @@ export function FormRenderer({ formConfig, mode, onProgress, onSubmitted }: Form
   const labelId = currentField ? `question-${currentField.id}` : '';
 
   return (
-    <div className="flex min-h-full flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
+    <div className="flex min-h-full flex-col items-center overflow-clip px-4 pb-8 pt-6 sm:px-6 sm:pb-12 sm:pt-[13vh]">
       {/* Honeypot anti-spam field — read via hpRef in handleSubmit. */}
       <input
         ref={hpRef}
@@ -300,7 +300,7 @@ export function FormRenderer({ formConfig, mode, onProgress, onSubmitted }: Form
         style={{ display: 'none', position: 'absolute' }}
       />
 
-      <div data-keep="column" className="flex w-full max-w-[560px] flex-col gap-3 sm:gap-10">
+      <div data-keep="column" className="ff-column flex w-full max-w-[560px] flex-col gap-3 sm:gap-10">
         <header data-keep="card" className="ff-surface">
           <h1 className="ff-title">{formConfig.title}</h1>
           {formConfig.description && (

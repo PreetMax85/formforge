@@ -11,8 +11,8 @@ export function retro(): Effect {
   return {
     draw({ ctx, width, height, time, dt, progress, finale, accent, density, clearance }) {
       const wide = width >= 900;
-      const horizon = height * (wide ? 0.76 : 0.86);
-      const radius = Math.min(width * (wide ? 0.11 : 0.24), height * 0.17);
+      const horizon = height * (wide ? 0.76 : 0.91);
+      const radius = Math.min(width * (wide ? 0.11 : 0.18), height * 0.17);
       // Wide screens seat the sun beside the form, narrow ones beneath it.
       const sunX = wide ? width * 0.82 : width / 2;
       const clear = finale === null ? 0 : ease(finale, 0.1, 1.7);

@@ -25,7 +25,7 @@ export function aura(): Effect {
         const x = orb.x * width + Math.sin(time * 0.21 + i * 2) * size * 0.03;
         const y = orb.y * height + Math.cos(time * 0.17 + i) * size * 0.03;
         const radius = orb.r * size * (0.62 + 0.38 * progress + 0.12 * surge);
-        glow(ctx, x, y, radius, orb.color, 0.12 + 0.2 * progress + 0.1 * surge);
+        glow(ctx, x, y, radius, orb.color, 0.14 + 0.2 * progress + 0.1 * surge);
         // A brighter heart, so the orb reads as a thing and not only a wash.
         glow(ctx, x, y, radius * 0.22, accent, (0.05 + 0.32 * progress) * clearance(x, y));
       }
@@ -42,11 +42,11 @@ export function aura(): Effect {
       }
 
       if (finale === null) return;
-      const reach = Math.hypot(width, height);
+      const reach = Math.max(width, height) * 0.8;
       for (const delay of [0, 0.22]) {
-        const t = (finale - delay) / 1.4;
+        const t = (finale - delay) / 1.7;
         if (t <= 0 || t >= 1) continue;
-        const radius = reach * (1 - (1 - t) ** 3);
+        const radius = reach * (1 - (1 - t) ** 1.6);
         for (const [line, strength] of [[34, 0.1], [12, 0.22], [2.5, 0.9]] as const) {
           ctx.strokeStyle = alpha(accent, strength * (1 - t));
           ctx.lineWidth = line;

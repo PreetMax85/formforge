@@ -67,11 +67,11 @@ export function stage(): Effect {
       }
 
       if (finale === null) { confetti = null; return; }
-      if (finale < 0.35) return;
-      confetti ??= Array.from({ length: Math.round(180 * density) }, () => {
+      if (finale < 0.25) return;
+      confetti ??= Array.from({ length: Math.round(260 * density) }, () => {
         const angle = between(-Math.PI * 0.92, -Math.PI * 0.08);
-        const speed = between(260, 820);
-        return { x: origin.x, y: origin.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, w: between(5, 10), h: between(3, 6), angle: between(0, 6.28), spin: between(-9, 9), color: GOLDS[Math.floor(between(0, GOLDS.length))]! };
+        const speed = between(350, 1100);
+        return { x: origin.x, y: origin.y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, w: between(8, 14), h: between(4, 8), angle: between(0, 6.28), spin: between(-9, 9), color: GOLDS[Math.floor(between(0, GOLDS.length))]! };
       });
       const fade = 1 - ease(finale, 2.6, 3.8);
       if (fade <= 0) return;

@@ -43,13 +43,13 @@ function Decode() {
 function Mark({ style }: { style: ThankYouStyle }) {
   if (style === 'ink') {
     return (
-      <svg aria-hidden="true" viewBox="0 0 96 72" className="mb-6 h-16 w-24" fill="none">
+      <svg aria-hidden="true" viewBox="0 0 96 72" className="mb-6 h-28 w-40" fill="none">
         <path
           className="ff-ink"
           pathLength={1}
           d="M10 40c6 3 13 11 19 20 2 2 4 1 5-1C46 37 62 20 88 8"
           stroke="var(--text-accent)"
-          strokeWidth="5"
+          strokeWidth="4.5"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
@@ -75,9 +75,9 @@ export function ThankYouScreen({ style, title, message, resetLabel, onReset }: T
   }, []);
 
   return (
-    <div className="flex min-h-full items-center justify-center px-4 py-10 text-center">
-      <div data-keep="column" className="flex w-full max-w-[520px] justify-center">
-        <div data-keep="card" data-thanks={style} className="ff-surface ff-thanks flex w-full flex-col items-center">
+    <div className="flex min-h-full items-center justify-center overflow-clip px-4 py-10 text-center">
+      <div data-keep="column" data-thanks={style} className="ff-column ff-thanks flex w-full max-w-[520px] justify-center">
+        <div data-keep="card" className="ff-surface flex w-full flex-col items-center">
           <Mark style={style} />
           <h1 ref={headingRef} tabIndex={-1} className="ff-thanks-title">{title}</h1>
           {style === 'brush' && (

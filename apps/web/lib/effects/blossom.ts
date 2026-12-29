@@ -6,7 +6,9 @@ interface Petal { x: number; y: number; size: number; fall: number; drift: numbe
 const TINTS = ['#f6c6d3', '#ec9fb5', '#d9839d', '#fbe1e8'];
 
 function petal(x: number, y: number): Petal {
-  return { x, y, size: between(5, 11), fall: between(22, 55), drift: between(8, 26), phase: between(0, 6.28), spin: between(0.4, 1.4), tint: Math.floor(between(0, TINTS.length)) };
+  // Squared, so most petals are far away and a few drift close by.
+  const depth = 7 + 11 * Math.random() ** 2;
+  return { x, y, size: depth, fall: depth * between(3.2, 4.6), drift: between(8, 26), phase: between(0, 6.28), spin: between(0.4, 1.4), tint: Math.floor(between(0, TINTS.length)) };
 }
 
 function drawPetal({ ctx, clearance }: EffectFrame, p: Petal, angle: number, opacity: number): void {
@@ -38,9 +40,9 @@ export function blossom(): Effect {
   return {
     draw(frame) {
       const { ctx, width, height, time, dt, progress, finale, density } = frame;
-      glow(ctx, width * 0.88, height * 0.1, Math.max(width, height) * 0.45, frame.accent, 0.07 + 0.09 * progress);
+      glow(ctx, width * 0.88, height * 0.1, Math.max(width, height) * 0.45, frame.accent, 0.1 + 0.14 * progress);
 
-      fill(petals, Math.round((18 + 70 * progress) * density), () => petal(between(0, width), between(-20, height)));
+      fill(petals, Math.round((22 + 72 * progress) * density), () => petal(between(0, width), between(-20, height)));
       // The gust pushes hard at first and dies down.
       const wind = finale === null ? 0 : 520 * Math.exp(-finale * 1.4);
       for (const p of petals) {
@@ -49,7 +51,7 @@ export function blossom(): Effect {
         if (p.y > height + 20) { p.y = -20; p.x = between(0, width); }
         if (p.x > width + 20) p.x -= width + 40;
         if (p.x < -20) p.x += width + 40;
-        drawPetal(frame, p, p.phase + time * p.spin, 0.5 + 0.35 * progress);
+        drawPetal(frame, p, p.phase + time * p.spin, 0.6 + 0.35 * progress);
       }
 
       if (finale === null) { gust = null; return; }

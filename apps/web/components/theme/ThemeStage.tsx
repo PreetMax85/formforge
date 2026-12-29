@@ -149,7 +149,7 @@ export default function ThemeStage({ theme, settings, progress, children, ref }:
           style={{ visibility: failed ? 'hidden' : 'visible' }}
         />
       )}
-      <div className="absolute inset-0 overflow-y-auto">{children}</div>
+      <div className="absolute inset-0 overflow-y-auto overflow-x-hidden">{children}</div>
     </div>
   );
 }
