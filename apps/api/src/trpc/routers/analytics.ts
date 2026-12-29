@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { router, protectedProcedure } from '../trpc';
-import { TimeSeriesSchema } from '@repo/shared';
+import { router, protectedProcedure, publicProcedure } from '../trpc';
+import { RecordVisitSchema, TimeSeriesSchema } from '@repo/shared';
+import { getDropoffInsights, recordVisit } from '../../modules/analytics/insights.service';
 import {
   getFormStats,
   getTimeSeries,
@@ -13,6 +14,25 @@ import {
 import { assertFormOwner } from '../utils/ownership';
 
 export const analyticsRouter = router({
+  /* ── recordVisit (public) ───────────────────────────────────── */
+  recordVisit: publicProcedure
+    .meta({ openapi: { enabled: false, method: 'POST', path: '/analytics/visit', tags: ['Analytics'], description: 'Anonymous per-question timing from a live form. Stores no answers and nothing about the person.' } })
+    .input(RecordVisitSchema)
+    .mutation(async ({ input }) => {
+      await recordVisit(input);
+      return { success: true as const, message: 'OK', data: null };
+    }),
+
+  /* ── questionDropoff ────────────────────────────────────────── */
+  questionDropoff: protectedProcedure
+    .meta({ openapi: { enabled: false, method: 'GET', path: '/analytics/{formId}/question-dropoff', tags: ['Analytics'], description: 'Where respondents hesitate or leave, per question, over the last 90 days.' } })
+    .input(z.object({ formId: z.string().uuid() }))
+    .query(async ({ input, ctx }) => {
+      await assertFormOwner(input.formId, ctx.user.sub);
+      const data = await getDropoffInsights(input.formId);
+      return { success: true as const, message: 'OK', data };
+    }),
+
   /* ── formStats ─────────────────────────────────────────────── */
   formStats: protectedProcedure
     .meta({ openapi: { enabled: false, method: 'GET', path: '/analytics/{formId}/stats', tags: ['Analytics'], description: 'Aggregate form statistics: completion rate, response velocity, drop-off, engagement.' } })

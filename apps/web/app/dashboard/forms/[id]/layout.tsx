@@ -3,7 +3,7 @@
 import { use, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BarChart2, Layers, Inbox, Settings, ArrowLeft } from 'lucide-react';
+import { BarChart2, Layers, Inbox, Settings, ArrowLeft, TrendingDown } from 'lucide-react';
 
 interface FormLayoutProps {
   children:  ReactNode;
@@ -14,6 +14,7 @@ const TABS = [
   { label: 'Overview',  icon: BarChart2, href: (id: string) => `/dashboard/forms/${id}`           },
   { label: 'Builder',   icon: Layers,    href: (id: string) => `/dashboard/forms/${id}/builder`    },
   { label: 'Responses', icon: Inbox,     href: (id: string) => `/dashboard/forms/${id}/responses`  },
+  { label: 'Drop-off',  icon: TrendingDown, href: (id: string) => `/dashboard/forms/${id}/insights`  },
   { label: 'Settings',  icon: Settings,  href: (id: string) => `/dashboard/forms/${id}/settings`   },
 ] as const;
 
@@ -54,6 +55,7 @@ export default function FormLayout({ children, params }: FormLayoutProps) {
           borderBottom:   '1px solid #2a2a2a',
           flexShrink:     0,
           paddingLeft:    '8px',
+          overflowX:      'auto',
         }}
       >
         {/* Dashboard back-link */}

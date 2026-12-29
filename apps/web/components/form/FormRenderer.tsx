@@ -12,6 +12,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { trpc } from '~/trpc/client';
 import { createFormStore } from '~/lib/store/formStore';
+import { useVisitRecorder } from '~/lib/visit/useVisitRecorder';
 import { THEME_REGISTRY, normalizeThemeKey, resolveVisibleFieldGraph } from '@repo/shared';
 import { ProgressBar } from './ProgressBar';
 import { FormField } from './FormField';
@@ -121,6 +122,9 @@ export function FormRenderer({ formConfig, mode, embedded = false, onProgress, o
     const answered = visibleFields.filter((f) => !isEmptyAnswer(answers[f.id])).length;
     return Math.max(clampedStep, answered) / visibleFields.length;
   }, [isSubmitted, visibleFields, answers, clampedStep]);
+
+  // Previews and demos are never recorded.
+  const recording = useVisitRecorder(formConfig.slug, mode === 'live', currentField?.id ?? null, isSubmitted);
 
   const onProgressRef = useRef(onProgress);
   onProgressRef.current = onProgress;
@@ -408,6 +412,12 @@ export function FormRenderer({ formConfig, mode, embedded = false, onProgress, o
             </button>
           </div>
         </div>
+
+        {recording && (
+          <p className="text-center text-xs" style={{ color: 'var(--placeholder)' }}>
+            Time per question is counted anonymously. Answers are saved only when you submit.
+          </p>
+        )}
       </div>
     </div>
   );

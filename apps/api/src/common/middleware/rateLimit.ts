@@ -40,10 +40,28 @@ export function isDraftSaveCall(req: Pick<Request, 'path'>): boolean {
   return req.path === DRAFT_SAVE_PATH;
 }
 
+/** The tRPC path the public form posts anonymous timing to, un-batched. */
+export const VISIT_PATH = '/trpc/analytics.recordVisit';
+
+/**
+ * True for a request that names the visit procedure by any route other than
+ * its own path, such as a tRPC batch. visitLimiter matches the path, so those
+ * would slip past it; the form never sends them.
+ */
+export function isDisguisedVisitCall(req: Pick<Request, 'path'>): boolean {
+  let path = req.path;
+  try {
+    path = decodeURIComponent(path);
+  } catch {
+    // Malformed escapes: judge the raw text.
+  }
+  return req.path !== VISIT_PATH && path.includes('analytics.recordVisit');
+}
+
 export const globalLimiter = rateLimit({
   windowMs:        15 * 60 * 1000,
   max:             200,
-  skip:            (req: Request): boolean => isServiceBindingCall(req) || isDraftSaveCall(req),
+  skip:            (req: Request): boolean => isServiceBindingCall(req) || isDraftSaveCall(req) || req.path === VISIT_PATH,
   standardHeaders: true,
   legacyHeaders:   false,
   message:         { success: false, error: 'Too many requests. Please try again later.' },
@@ -86,6 +104,16 @@ export const viewLimiter = rateLimit({
 export const draftSaveLimiter = rateLimit({
   windowMs:        15 * 60 * 1000,
   max:             600,
+  standardHeaders: true,
+  legacyHeaders:   false,
+  message:         { success: false, error: 'Too many requests. Please try again later.' },
+});
+
+// Drop-off timing: about one report per question per visit. Its own budget, so
+// answering a long form never uses up the requests needed to submit it.
+export const visitLimiter = rateLimit({
+  windowMs:        15 * 60 * 1000,
+  max:             300,
   standardHeaders: true,
   legacyHeaders:   false,
   message:         { success: false, error: 'Too many requests. Please try again later.' },
