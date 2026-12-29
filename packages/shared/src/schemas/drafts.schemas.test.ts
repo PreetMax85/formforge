@@ -66,28 +66,30 @@ describe('DraftContentSchema', () => {
   });
 });
 
+const messages = (c: DraftContent) => findPublishProblems(c).map((p) => p.message);
+
 describe('findPublishProblems', () => {
   it('returns nothing for a publishable form', () => {
     expect(findPublishProblems(content())).toEqual([]);
   });
 
   it('requires a title', () => {
-    expect(findPublishProblems(content({ title: '  ' }))).toContain('Give the form a title.');
+    expect(messages(content({ title: '  ' }))).toContain('Give the form a title.');
   });
 
   it('requires at least one question', () => {
-    expect(findPublishProblems(content({ fields: [] }))).toContain('Add at least one question.');
+    expect(messages(content({ fields: [] }))).toContain('Add at least one question.');
   });
 
   it('requires every question to have a label', () => {
     const c = content();
     c.fields[0]!.label = '';
-    expect(findPublishProblems(c)).toContain('Question 1 needs a label.');
+    expect(messages(c)).toContain('Question 1 needs a label.');
   });
 
   it('requires choice questions to have a non-empty option', () => {
     const c = content();
     c.fields[1]!.config = { options: ['', ' '] };
-    expect(findPublishProblems(c)).toContain('Question 2 needs at least one option.');
+    expect(messages(c)).toContain('Question 2 needs at least one option.');
   });
 });

@@ -218,7 +218,7 @@ export async function publishDraft(
 
     const content = DraftContentSchema.parse(locked.content);
     const problems = findPublishProblems(content);
-    if (problems.length > 0) throw ApiError.badRequest(problems.join(' '));
+    if (problems.length > 0) throw ApiError.badRequest(problems.map((p) => p.message).join(' '));
 
     const draftIds = content.fields.map((f) => f.id);
     if (draftIds.length > 0) {
