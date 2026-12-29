@@ -79,21 +79,28 @@ export const DiscardDraftSchema = z.object({
   baseRevision: z.number().int().min(1),
 });
 
+export interface PublishProblem {
+  message: string;
+  /** The question to fix, or null when the problem is the form's own. */
+  fieldId: string | null;
+}
+
 /**
  * Lists what stops a draft from being published, in plain words, in the
  * order a creator would fix them. An empty array means publishable.
  */
-export function findPublishProblems(content: DraftContent): string[] {
-  const problems: string[] = [];
-  if (content.title.trim() === '') problems.push('Give the form a title.');
-  if (content.fields.length === 0) problems.push('Add at least one question.');
+export function findPublishProblems(content: DraftContent): PublishProblem[] {
+  const problems: PublishProblem[] = [];
+  const add = (message: string, fieldId: string | null = null) => problems.push({ message, fieldId });
+  if (content.title.trim() === '') add('Give the form a title.');
+  if (content.fields.length === 0) add('Add at least one question.');
   content.fields.forEach((field, index) => {
     const n = index + 1;
-    if (field.label.trim() === '') problems.push(`Question ${n} needs a label.`);
+    if (field.label.trim() === '') add(`Question ${n} needs a label.`, field.id);
     if (CHOICE_TYPES.has(field.type)) {
       const options = Array.isArray(field.config.options) ? field.config.options : [];
       const usable = options.filter((o): o is string => typeof o === 'string' && o.trim() !== '');
-      if (usable.length === 0) problems.push(`Question ${n} needs at least one option.`);
+      if (usable.length === 0) add(`Question ${n} needs at least one option.`, field.id);
     }
   });
   return problems;

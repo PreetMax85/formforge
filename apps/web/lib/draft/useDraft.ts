@@ -13,14 +13,13 @@ export interface UseDraft {
   content: DraftContent | null;
   status: SaveStatus;
   statusMessage: string | null;
-  savedAt: Date | null;
   slug: string | null;
   formStatus: 'draft' | 'published' | 'archived' | null;
   hasBeenPublished: boolean;
   hasUnpublishedChanges: boolean;
   restorable: DraftMirror | null;
-  update(recipe: (draft: DraftContent) => DraftContent): void;
-  flushNow(): Promise<SaveStatus>;
+  /** The one way to change content: it is shown at once and autosaved. */
+  setContent(recipe: (draft: DraftContent) => DraftContent): void;
   restore(): void;
   dismissRestore(): void;
   publish(visibility: 'public' | 'unlisted'): Promise<boolean>;
@@ -49,9 +48,8 @@ type LoadedDraft = { formId: string; draft: DraftView };
 const UNSAVED_STATUSES: ReadonlySet<SaveStatus> = new Set(['unsaved', 'saving', 'offline', 'error']);
 
 /**
- * Loads a form's draft and keeps it saved: every `update` goes into local
- * state at once and is autosaved by DraftSaveController. Used by the builder
- * and the settings page.
+ * Loads a form's draft and keeps it saved: every `setContent` goes into local
+ * state at once and is autosaved by DraftSaveController.
  */
 export function useDraft(formId: string): UseDraft {
   // The draft is loaded directly, not through the React Query cache: a cached
@@ -72,12 +70,13 @@ export function useDraft(formId: string): UseDraft {
   const discardMutation = trpc.drafts.discard.useMutation();
   const publishMutation = trpc.forms.publish.useMutation();
 
-  const [content, setContent] = useState<DraftContent | null>(null);
+  const [content, setShown] = useState<DraftContent | null>(null);
   const [status, setStatus] = useState<SaveStatus>('saved');
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-  const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [revision, setRevision] = useState(0);
   const [publishedRevision, setPublishedRevision] = useState<number | null>(null);
+  // Kept apart from `loaded`, which restarts the save controller when it changes.
+  const [slug, setSlug] = useState<string | null>(null);
   const [formStatus, setFormStatus] = useState<UseDraft['formStatus']>(null);
   const [restorable, setRestorable] = useState<DraftMirror | null>(null);
   const controllerRef = useRef<DraftSaveController<DraftContent> | null>(null);
@@ -148,7 +147,6 @@ export function useDraft(formId: string): UseDraft {
         setStatusMessage(s.message);
         setRevision(s.revision);
         if (s.status === 'saved') {
-          setSavedAt(new Date());
           clearMirror(formId);
         } else if (s.revision !== seenRevision && controller.hasPendingChanges() && contentRef.current) {
           // A save of older content moved the revision on while newer edits
@@ -161,11 +159,11 @@ export function useDraft(formId: string): UseDraft {
     });
     controllerRef.current = controller;
     contentRef.current = data.content;
-    setContent(data.content);
+    setShown(data.content);
     setRevision(data.revision);
     setPublishedRevision(data.publishedRevision);
     setFormStatus(data.status);
-    setSavedAt(new Date(data.updatedAt));
+    setSlug(data.slug);
     setStatus('saved');
     setStatusMessage(null);
     setRestorable(readMirror(formId, data.revision));
@@ -186,13 +184,13 @@ export function useDraft(formId: string): UseDraft {
     void done.finally(() => { if (settling.get(formId) === done) settling.delete(formId); });
   }, [formId]);
 
-  const update = useCallback((recipe: (draft: DraftContent) => DraftContent) => {
+  const setContent = useCallback((recipe: (draft: DraftContent) => DraftContent) => {
     const current = contentRef.current;
     const controller = controllerRef.current;
     if (!current || !controller) return;
     const next = recipe(current);
     contentRef.current = next;
-    setContent(next);
+    setShown(next);
     controller.edit(next);
     writeMirror(formId, { baseRevision: controller.getRevision(), content: next });
   }, [formId]);
@@ -220,17 +218,12 @@ export function useDraft(formId: string): UseDraft {
     return () => window.removeEventListener('beforeunload', warn);
   }, [needsWarning]);
 
-  const flushNow = useCallback(
-    (): Promise<SaveStatus> => controllerRef.current?.flush() ?? Promise.resolve<SaveStatus>('saved'),
-    [],
-  );
-
   const restore = useCallback(() => {
     if (!restorable) return;
     const mirror = restorable;
     setRestorable(null);
-    update(() => mirror.content);
-  }, [restorable, update]);
+    setContent(() => mirror.content);
+  }, [restorable, setContent]);
 
   const dismissRestore = useCallback(() => {
     setRestorable(null);
@@ -250,7 +243,9 @@ export function useDraft(formId: string): UseDraft {
       // The revision known to be saved before the request. An autosave landing
       // meanwhile may also get published; then we only over-report changes.
       const publishing = controller.getRevision();
-      await publishAsync({ id: formId, visibility });
+      const res = await publishAsync({ id: formId, visibility });
+      // The first publish can turn a placeholder link into a readable one.
+      setSlug(res.data.slug);
       setPublishedRevision(publishing);
       setFormStatus('published');
       return true;
@@ -271,10 +266,9 @@ export function useDraft(formId: string): UseDraft {
     if (controllerRef.current !== controller) return;
     controller.reset(res.data.revision);
     contentRef.current = res.data.content;
-    setContent(res.data.content);
+    setShown(res.data.content);
     setPublishedRevision(res.data.publishedRevision);
     setFormStatus(res.data.status);
-    setSavedAt(new Date(res.data.updatedAt));
     setRestorable(null);
     clearMirror(formId);
   }, [discardAsync, formId]);
@@ -288,14 +282,12 @@ export function useDraft(formId: string): UseDraft {
     content,
     status,
     statusMessage,
-    savedAt,
-    slug: data?.slug ?? null,
+    slug,
     formStatus,
     hasBeenPublished: publishedRevision !== null,
     hasUnpublishedChanges: publishedRevision !== null && (revision !== publishedRevision || status !== 'saved'),
     restorable,
-    update,
-    flushNow,
+    setContent,
     restore,
     dismissRestore,
     publish,

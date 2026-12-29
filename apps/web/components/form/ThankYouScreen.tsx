@@ -40,7 +40,8 @@ function Decode() {
   );
 }
 
-function Mark({ style }: { style: ThankYouStyle }) {
+/** The picture above the thank-you text, drawn the theme's way. */
+export function ThankYouMark({ style }: { style: ThankYouStyle }) {
   if (style === 'ink') {
     return (
       <svg aria-hidden="true" viewBox="0 0 96 72" className="mb-6 h-28 w-40" fill="none">
@@ -65,6 +66,15 @@ function Mark({ style }: { style: ThankYouStyle }) {
   );
 }
 
+/** The stroke under a brushed-in title. */
+export function BrushStroke() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 220 16" className="mt-2 h-4 w-56" fill="none">
+      <path className="ff-ink" pathLength={1} d="M6 11C52 4 118 3 214 7" stroke="var(--text-accent)" strokeWidth="5" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 /** Shown after a submission. Each theme arrives in its own way. */
 export function ThankYouScreen({ style, title, message, resetLabel, onReset }: ThankYouScreenProps) {
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -78,13 +88,9 @@ export function ThankYouScreen({ style, title, message, resetLabel, onReset }: T
     <div className="flex min-h-full items-center justify-center overflow-clip px-4 py-10 text-center">
       <div data-keep="column" data-thanks={style} className="ff-column ff-thanks flex w-full max-w-[520px] justify-center">
         <div data-keep="card" className="ff-surface flex w-full flex-col items-center">
-          <Mark style={style} />
+          <ThankYouMark style={style} />
           <h1 ref={headingRef} tabIndex={-1} className="ff-thanks-title">{title}</h1>
-          {style === 'brush' && (
-            <svg aria-hidden="true" viewBox="0 0 220 16" className="mt-2 h-4 w-56" fill="none">
-              <path className="ff-ink" pathLength={1} d="M6 11C52 4 118 3 214 7" stroke="var(--text-accent)" strokeWidth="5" strokeLinecap="round" />
-            </svg>
-          )}
+          {style === 'brush' && <BrushStroke />}
           <p className="mt-3 max-w-md text-[15px] leading-7" style={{ color: 'var(--text-secondary)' }}>{message}</p>
           <button type="button" onClick={onReset} className="ff-button-quiet mt-9">
             <RotateCcw size={14} aria-hidden="true" />

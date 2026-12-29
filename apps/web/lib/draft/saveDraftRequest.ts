@@ -8,7 +8,8 @@ import type { SaveOutcome } from './saveController';
 // keepalive requests together), so stay under it with room to spare.
 const KEEPALIVE_LIMIT = 60_000;
 
-const SIGNED_OUT = 'Signed out. Log in again to keep saving.';
+/** The message a save carries when the session has ended. */
+export const SIGNED_OUT = 'Signed out. Log in again to keep saving.';
 // Shown for a 400. The server's own message is tRPC's raw Zod issue list
 // (JSON), which means nothing to a creator; it goes to Sentry instead.
 const REJECTED = "Couldn't save. Undo your last change and try again.";

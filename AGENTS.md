@@ -120,14 +120,15 @@ packages/db/src/
 
 apps/web/
   lib/
+    builder/questions.ts              Question types, templates, move/remove/undo
     effects/                          Theme effect engine and effects
     auth.ts                           In-memory token management
     trpc.ts                           (deleted — orphan, real client in providers/global.tsx)
     store/formStore.ts                Zustand form runtime store (no getVisibleFields —
                                         FormRenderer calls resolveVisibleFieldGraph directly)
   components/
-    engine/                           Game Engine Inspector shell components
-    builder/                          Form builder specific components
+    builder/                          Builder: Canvas, QuestionBlock, Inspector, TopBar,
+                                        PreviewOverlay, PublishDialog
     analytics/                        AnalyticsComponents.tsx (DropoffFunnel, CompletionFunnel,
                                         TimeSeries, InsightCards, FieldBreakdown,
                                         OptionBreakdownChart — pie charts per select field)
@@ -536,7 +537,7 @@ Custom slug from creator: check DB directly, return friendly error message.
 ## 13. FormRenderer — Shared Component Rule
 
 `FormRenderer` is used in exactly two places:
-1. `dashboard/forms/[id]/builder/page.tsx` — `mode="preview"` (▶ PLAY button)
+1. `components/builder/PreviewOverlay.tsx` — `mode="preview"` (Preview button)
 2. `f/[slug]/page.tsx` — `mode="live"` (actual public form)
 
 Never create a second renderer. Fix bugs once, both places benefit.

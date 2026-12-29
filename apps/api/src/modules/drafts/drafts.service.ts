@@ -12,6 +12,7 @@ import {
   type DraftContent,
 } from '@repo/shared';
 import { diffDraftAgainstPublished } from './publishDiff';
+import { generateUniqueSlug } from '../forms/forms.service';
 
 export type DbOrTx = typeof db | Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -196,6 +197,19 @@ export async function discardDraft(formId: string, baseRevision: number, request
 }
 
 /**
+ * A form is created as "Untitled Form", so its link starts out as
+ * `untitled-form`. Until the first publish nobody can have that link, so it is
+ * swapped for one made from the real title. A link the creator chose stays.
+ */
+export function needsNewSlug(slug: string, title: string, publishedBefore: boolean): boolean {
+  return !publishedBefore
+    && /^untitled-form(-[\w-]+)?$/.test(slug)
+    && !/^\s*untitled form\s*$/i.test(title)
+    // Titles with little Latin text would make an empty or meaningless link.
+    && title.replace(/[^a-z0-9]/gi, '').length >= 3;
+}
+
+/**
  * Pushes the draft live in one transaction: validates it, writes questions
  * (insert / update / un-retire), retires removed ones, copies title, theme and
  * thank-you text onto the form, and marks the draft as published.
@@ -205,10 +219,11 @@ export async function publishDraft(
   visibility: 'public' | 'unlisted',
   requesterId: string,
 ): Promise<typeof forms.$inferSelect> {
-  await loadOwnedForm(formId, requesterId);
+  const owned = await loadOwnedForm(formId, requesterId);
 
   return db.transaction(async (tx) => {
-    await getOrCreateDraft(tx, formId);
+    const draft = await getOrCreateDraft(tx, formId);
+    const publishedBefore = draft.publishedRevision !== null;
     const [locked] = await tx
       .select()
       .from(formDrafts)
@@ -218,7 +233,7 @@ export async function publishDraft(
 
     const content = DraftContentSchema.parse(locked.content);
     const problems = findPublishProblems(content);
-    if (problems.length > 0) throw ApiError.badRequest(problems.join(' '));
+    if (problems.length > 0) throw ApiError.badRequest(problems.map((p) => p.message).join(' '));
 
     const draftIds = content.fields.map((f) => f.id);
     if (draftIds.length > 0) {
@@ -245,6 +260,10 @@ export async function publishDraft(
       .update(fields)
       .set({ order: sql`-1 - ${fields.order}` })
       .where(and(eq(fields.formId, formId), isNull(fields.retiredAt)));
+
+    const slug = needsNewSlug(owned.slug, content.title, publishedBefore)
+      ? await generateUniqueSlug(content.title)
+      : owned.slug;
 
     const now = new Date();
     if (diff.retire.length > 0) {
@@ -273,6 +292,7 @@ export async function publishDraft(
     const [updatedForm] = await tx
       .update(forms)
       .set({
+        slug,
         title:           content.title,
         description:     content.description,
         theme:           content.theme,
