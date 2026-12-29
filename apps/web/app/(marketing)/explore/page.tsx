@@ -3,37 +3,17 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Search, ChevronRight, BarChart2, Globe } from 'lucide-react';
+import { THEME_KEYS, THEME_REGISTRY, normalizeThemeKey, type ThemeKey } from '@repo/shared';
 import { trpc } from '~/trpc/client';
-
-/* ── Theme metadata for badges ───────────────────────────────────── */
-const THEME_META: Record<string, { label: string; color: string; bg: string }> = {
-  'default':              { label: 'Default',        color: '#9ca3af', bg: 'rgba(156,163,175,0.1)' },
-  'ghost-of-tsushima':   { label: 'Ghost of Tsushima', color: '#C68B9D', bg: 'rgba(198,139,157,0.1)' },
-  'jujutsu-kaisen':      { label: 'Jujutsu Kaisen',  color: '#7c3aed', bg: 'rgba(124,58,237,0.1)'  },
-  'karan-aujla-concert': { label: 'Karan Aujla',     color: '#f59e0b', bg: 'rgba(245,158,11,0.1)'  },
-  'cyberpunk':           { label: 'Cyberpunk',        color: '#ff2d78', bg: 'rgba(255,45,120,0.1)'  },
-  'matrix':              { label: 'Matrix',           color: '#00cc33', bg: 'rgba(0,204,51,0.1)'    },
-  'synthwave':           { label: 'Synthwave',        color: '#ff79c6', bg: 'rgba(255,121,198,0.1)' },
-  'minimal':             { label: 'Minimal',          color: '#3b82f6', bg: 'rgba(59,130,246,0.1)'  },
-};
-
-function getThemeMeta(theme: string) {
-  return THEME_META[theme] ?? THEME_META['default']!;
-}
+import ThemeChip from '~/components/theme/ThemeChip';
 
 /* ── Theme filter pills ───────────────────────────────────────────── */
-const THEME_FILTERS = [
-  { value: undefined,              label: 'All themes'      },
-  { value: 'ghost-of-tsushima',   label: 'Ghost of Tsushima' },
-  { value: 'jujutsu-kaisen',      label: 'Jujutsu Kaisen'  },
-  { value: 'karan-aujla-concert', label: 'Karan Aujla'     },
-  { value: 'cyberpunk',           label: 'Cyberpunk'       },
-  { value: 'matrix',              label: 'Matrix'          },
-  { value: 'synthwave',           label: 'Synthwave'       },
-  { value: 'minimal',             label: 'Minimal'         },
-] as const;
+const THEME_FILTERS: { value: ThemeKey | undefined; label: string }[] = [
+  { value: undefined, label: 'All themes' },
+  ...THEME_KEYS.map((value) => ({ value, label: THEME_REGISTRY[value].label })),
+];
 
-type ThemeFilter = (typeof THEME_FILTERS)[number]['value'];
+type ThemeFilter = ThemeKey | undefined;
 
 /* ── Form card ───────────────────────────────────────────────────── */
 interface FormCardProps {
@@ -49,7 +29,7 @@ interface FormCardProps {
 }
 
 function FormCard({ form }: FormCardProps) {
-  const meta = getThemeMeta(form.theme);
+  const [accent] = THEME_REGISTRY[normalizeThemeKey(form.theme)].accents;
 
   return (
     <Link
@@ -67,7 +47,7 @@ function FormCard({ form }: FormCardProps) {
         }}
         onMouseEnter={(e) => {
           const el = e.currentTarget as HTMLDivElement;
-          el.style.borderColor = meta.color + '60';
+          el.style.borderColor = accent + '60';
           el.style.transform   = 'translateY(-2px)';
         }}
         onMouseLeave={(e) => {
@@ -77,20 +57,7 @@ function FormCard({ form }: FormCardProps) {
         }}
       >
         {/* Theme badge */}
-        <span
-          style={{
-            fontFamily:    "'JetBrains Mono', monospace",
-            fontSize:      '10px',
-            color:         meta.color,
-            background:    meta.bg,
-            padding:       '2px 8px',
-            letterSpacing: '0.06em',
-            display:       'inline-block',
-            marginBottom:  '14px',
-          }}
-        >
-          {meta.label}
-        </span>
+        <ThemeChip theme={form.theme} />
 
         {/* Title */}
         <h3
@@ -150,7 +117,7 @@ function FormCard({ form }: FormCardProps) {
             style={{
               fontFamily: "'JetBrains Mono', monospace",
               fontSize:   '11px',
-              color:      meta.color,
+              color:      '#8ab4f8',
               display:    'flex',
               alignItems: 'center',
               gap:        '3px',
@@ -334,18 +301,17 @@ export default function ExplorePage() {
         >
           {THEME_FILTERS.map((f) => {
             const isActive = activeTheme === f.value;
-            const meta     = f.value ? getThemeMeta(f.value) : null;
             return (
               <button
                 key={f.label}
-                onClick={() => setActiveTheme(f.value as ThemeFilter)}
+                onClick={() => setActiveTheme(f.value)}
                 style={{
                   fontFamily:    "'JetBrains Mono', monospace",
                   fontSize:      '11px',
                   padding:       '4px 12px',
-                  background:    isActive ? (meta?.bg ?? 'rgba(86,156,214,0.1)') : 'transparent',
-                  border:        `1px solid ${isActive ? (meta?.color ?? '#569cd6') : '#2a2a2a'}`,
-                  color:         isActive ? (meta?.color ?? '#569cd6') : '#6b7280',
+                  background:    isActive ? 'rgba(86,156,214,0.1)' : 'transparent',
+                  border:        `1px solid ${isActive ? '#569cd6' : '#2a2a2a'}`,
+                  color:         isActive ? '#569cd6' : '#6b7280',
                   cursor:        'pointer',
                   transition:    'all 0.15s',
                   letterSpacing: '0.04em',

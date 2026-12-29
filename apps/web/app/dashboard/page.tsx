@@ -23,11 +23,8 @@ import {
   Copy,
 } from "lucide-react";
 
-import { THEME_META } from '@repo/shared';
-
-function getThemeMeta(theme: string) {
-  return THEME_META[theme] ?? THEME_META['default']!;
-}
+import { THEME_REGISTRY, normalizeThemeKey } from '@repo/shared';
+import ThemeChip from '~/components/theme/ThemeChip';
 
 /* ── Overview stat pill ─────────────────────────────────────────── */
 function StatPill({
@@ -106,7 +103,7 @@ function FormCard({
   isCloning: boolean;
 }) {
   const router = useRouter();
-  const meta = getThemeMeta(form.theme);
+  const [accent] = THEME_REGISTRY[normalizeThemeKey(form.theme)].accents;
 
   const engagementRate =
     form.viewCount > 0
@@ -138,8 +135,8 @@ function FormCard({
         }}
         onMouseEnter={(e) => {
           const el = e.currentTarget as HTMLDivElement;
-          el.style.borderColor = `${meta.color}60`;
-          el.style.boxShadow = `0 0 20px ${meta.color}15`;
+          el.style.borderColor = `${accent}60`;
+          el.style.boxShadow = `0 0 20px ${accent}15`;
         }}
         onMouseLeave={(e) => {
           const el = e.currentTarget as HTMLDivElement;
@@ -159,19 +156,7 @@ function FormCard({
               marginBottom: "12px",
             }}
           >
-            <span
-              style={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize: "10px",
-                color: meta.color,
-                background: meta.bg,
-                padding: "2px 8px",
-                letterSpacing: "0.06em",
-                display: "inline-block",
-              }}
-            >
-              {meta.label}
-            </span>
+            <ThemeChip theme={form.theme} />
             <button
               type="button"
               aria-label="Duplicate form"
@@ -196,9 +181,9 @@ function FormCard({
               onMouseEnter={(e) => {
                 if (isCloning) return;
                 const el = e.currentTarget as HTMLButtonElement;
-                el.style.color = meta.color;
-                el.style.borderColor = `${meta.color}60`;
-                el.style.background = meta.bg;
+                el.style.color = accent;
+                el.style.borderColor = `${accent}60`;
+                el.style.background = `${accent}1a`;
               }}
               onMouseLeave={(e) => {
                 const el = e.currentTarget as HTMLButtonElement;
@@ -533,7 +518,6 @@ export default function DashboardPage() {
             onClick={() =>
               createFormMutation.mutate({
                 title: "Untitled Form",
-                theme: "default",
               })
             }
             className="bg-[#569cd6] text-[#0e0e0e] hover:bg-[#4a8bc2] font-medium rounded-none cursor-pointer"
@@ -606,7 +590,6 @@ export default function DashboardPage() {
             onClick={() =>
               createFormMutation.mutate({
                 title: "Untitled Form",
-                theme: "default",
               })
             }
             className="bg-[#569cd6] text-[#0e0e0e] hover:bg-[#4a8bc2] font-medium rounded-none"

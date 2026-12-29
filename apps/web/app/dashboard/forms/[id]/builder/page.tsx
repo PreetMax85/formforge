@@ -29,7 +29,7 @@ import { FieldPalette } from '~/components/builder/FieldPalette';
 import { BuilderCanvas, DROPPABLE_ID } from '~/components/builder/BuilderCanvas';
 import { PublishModal } from '~/components/builder/PublishModal';
 import DraftStatusBar from '~/components/builder/DraftStatusBar';
-import { FormRenderer } from '~/components/form/FormRenderer';
+import ThemedForm from '~/components/theme/ThemedForm';
 import LoadingScreen from '~/components/shared/LoadingScreen';
 import { useDelayedLoading } from '~/lib/hooks/useDelayedLoading';
 import { useDraft } from '~/lib/draft/useDraft';
@@ -402,7 +402,7 @@ export default function BuilderPage() {
   /* ── Preview mode ───────────────────────────────────────────── */
   if (previewOpen) {
     return (
-      <div style={{ position: 'relative', minHeight: '100vh' }}>
+      <div className="relative h-dvh">
         <button
           onClick={() => setPreviewOpen(false)}
           style={{
@@ -422,13 +422,14 @@ export default function BuilderPage() {
         >
           ← BACK TO BUILDER
         </button>
-        <FormRenderer
+        <ThemedForm
           formConfig={{
             id: form.id,
             slug: form.slug,
             title: draft.content.title,
             description: draft.content.description,
             theme: draft.content.theme,
+            themeSettings: draft.content.themeSettings,
             showProgressBar: form.showProgressBar,
             requireEmail: form.requireEmail,
             allowAnonymous: form.allowAnonymous,
