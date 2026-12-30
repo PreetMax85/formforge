@@ -14,7 +14,7 @@ on a builder that shows the form itself.
   questions from a list or a template, reorder by keyboard, buttons or drag; 10
   field types (short text, long text, email, number, single select,
   multi-select, checkbox, rating, date, dropdown)
-- **8 themes** with contrast-checked colours; six have a canvas effect that
+- **7 themes** with contrast-checked colours; five have a canvas effect that
   builds as the respondent progresses, with a finale on submit
 - **Conditional logic** — show/hide fields based on previous answers (server-side
   validated)

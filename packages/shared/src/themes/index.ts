@@ -5,7 +5,7 @@ import { DEFAULT_THEME, THEME_KEYS, THEME_REGISTRY, type ThemeKey } from './regi
 export * from './contrast';
 export * from './registry';
 
-/** Keys stored before the themes were renamed, and what each one became. */
+/** Keys of themes since renamed or removed, and the theme each one shows as now. */
 const LEGACY_THEME_KEYS: Readonly<Record<string, ThemeKey>> = {
   default:               'minimal',
   'ghost-of-tsushima':   'blossom',
@@ -13,7 +13,8 @@ const LEGACY_THEME_KEYS: Readonly<Record<string, ThemeKey>> = {
   'jujutsu-kaisen':      'aura',
   matrix:                'terminal',
   synthwave:             'retro',
-  cyberpunk:             'neon',
+  cyberpunk:             'retro',
+  neon:                  'retro',
 };
 
 /**

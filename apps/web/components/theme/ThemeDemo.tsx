@@ -21,13 +21,11 @@ interface ThemeDemoProps {
   lead?: ReactNode;
   /** Set when the demo is one part of a page, which then owns the top heading. */
   embedded?: boolean;
-  /** Themes to offer. All of them by default. */
-  themes?: readonly ThemeKey[];
   initialTheme?: ThemeKey;
 }
 
 /** Theme, accent and effect switches above a real two-question form that sends nothing. */
-export default function ThemeDemo({ className, lead, embedded = false, themes = THEME_KEYS, initialTheme = 'blossom' }: ThemeDemoProps) {
+export default function ThemeDemo({ className, lead, embedded = false, initialTheme = 'blossom' }: ThemeDemoProps) {
   const [theme, setTheme] = useState<ThemeKey>(initialTheme);
   const [accent, setAccent] = useState<string>();
   const [effect, setEffect] = useState(true);
@@ -44,7 +42,7 @@ export default function ThemeDemo({ className, lead, embedded = false, themes = 
         {lead}
         {/* One scrolling row on phones, so the form starts higher. */}
         <div role="group" aria-label="Theme" className="flex w-full min-w-0 gap-1 overflow-x-auto max-sm:pr-8 max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:w-auto sm:flex-wrap">
-          {themes.map((key) => (
+          {THEME_KEYS.map((key) => (
             <button
               key={key}
               type="button"

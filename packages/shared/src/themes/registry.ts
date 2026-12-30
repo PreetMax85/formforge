@@ -1,5 +1,5 @@
 export const THEME_KEYS = [
-  'minimal', 'paper', 'blossom', 'stage', 'aura', 'terminal', 'retro', 'neon',
+  'minimal', 'paper', 'blossom', 'stage', 'aura', 'terminal', 'retro',
 ] as const;
 
 export type ThemeKey = (typeof THEME_KEYS)[number];
@@ -8,7 +8,7 @@ export const DEFAULT_THEME: ThemeKey = 'minimal';
 
 /** How the thank-you screen arrives. */
 export type ThankYouStyle =
-  'check' | 'ink' | 'brush' | 'spotlight' | 'ring' | 'decode' | 'sunrise' | 'glitch';
+  'check' | 'ink' | 'brush' | 'spotlight' | 'ring' | 'decode' | 'sunrise';
 
 export interface ThemeTokens {
   bgPrimary:     string;
@@ -99,14 +99,5 @@ export const THEME_REGISTRY: Record<ThemeKey, ThemeDefinition> = {
       textPrimary: '#fcefff', textSecondary: '#c8b0e6', placeholder: '#a48ec8', danger: '#ff9a8a',
     },
     accents: ['#ff8ac2', '#ffb45c', '#6fe0f2'],
-  },
-  neon: {
-    label: 'Neon', scheme: 'dark', font: 'sans', radius: 10, hasEffect: true, thankYouStyle: 'glitch',
-    tokens: {
-      bgPrimary: '#0a0a11', bgSecondary: '#13131e', bgTertiary: '#1c1c2b',
-      border: '#60608c', borderSubtle: '#1c1c2b',
-      textPrimary: '#eef0ff', textSecondary: '#aeb3d4', placeholder: '#8b90b3', danger: '#ff8a80',
-    },
-    accents: ['#3ee6f7', '#ff5fae', '#c4f752'],
   },
 };

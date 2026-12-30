@@ -34,8 +34,8 @@ describe.each(THEME_KEYS)('theme %s contrast', (key) => {
 describe('normalizeThemeKey', () => {
   it('maps every old key, keeps new ones and falls back to minimal', () => {
     expect(
-      ['ghost-of-tsushima', 'karan-aujla-concert', 'jujutsu-kaisen', 'matrix', 'synthwave', 'cyberpunk', 'default', 'minimal'].map(normalizeThemeKey),
-    ).toEqual(['blossom', 'stage', 'aura', 'terminal', 'retro', 'neon', 'minimal', 'minimal']);
+      ['ghost-of-tsushima', 'karan-aujla-concert', 'jujutsu-kaisen', 'matrix', 'synthwave', 'cyberpunk', 'neon', 'default', 'minimal'].map(normalizeThemeKey),
+    ).toEqual(['blossom', 'stage', 'aura', 'terminal', 'retro', 'retro', 'retro', 'minimal', 'minimal']);
     expect(normalizeThemeKey('aura')).toBe('aura');
     for (const junk of ['nope', 'toString', '__proto__', '', null, undefined, 7]) {
       expect(normalizeThemeKey(junk)).toBe('minimal');
@@ -45,6 +45,7 @@ describe('normalizeThemeKey', () => {
   it('lets a theme filter find rows stored under the old key', () => {
     expect(storedThemeKeys('minimal').sort()).toEqual(['default', 'minimal']);
     expect(storedThemeKeys('blossom')).toEqual(['blossom', 'ghost-of-tsushima']);
+    expect(storedThemeKeys('retro')).toEqual(['retro', 'synthwave', 'cyberpunk', 'neon']);
   });
 });
 
