@@ -107,8 +107,11 @@ The API starts on `http://localhost:8080` and the frontend on
 
 ```bash
 pnpm --filter @repo/db db:migrate   # apply migrations
-pnpm --filter @repo/db db:seed      # seed demo data (idempotent)
+pnpm --filter @repo/db db:seed      # replace the demo account's sample data
 ```
+
+Seeding needs a `DEMO_PASSWORD` in `.env`. The responses and visits it creates
+are invented sample data.
 
 ### Tests
 

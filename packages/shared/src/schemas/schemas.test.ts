@@ -8,7 +8,7 @@ const VALID_SOURCE_FIELD_ID = '22222222-2222-4222-8222-222222222222';
 describe('SubmitResponseSchema', () => {
   it('accepts honeypot value', () => {
     const result = SubmitResponseSchema.safeParse({
-      formSlug: 'samurai-oath',
+      formSlug: 'spring-garden-open-day',
       answers:  [
         { fieldId: VALID_FIELD_ID, value: ['honor'] },
       ],
@@ -19,7 +19,7 @@ describe('SubmitResponseSchema', () => {
 
   it('rejects empty answers array', () => {
     const result = SubmitResponseSchema.safeParse({
-      formSlug: 'samurai-oath',
+      formSlug: 'spring-garden-open-day',
       answers:  [],
     });
     expect(result.success).toBe(false);
@@ -27,7 +27,7 @@ describe('SubmitResponseSchema', () => {
 
   it('accepts valid multi-select array answer', () => {
     const result = SubmitResponseSchema.safeParse({
-      formSlug: 'samurai-oath',
+      formSlug: 'spring-garden-open-day',
       answers:  [
         { fieldId: VALID_FIELD_ID, value: ['honor', 'duty', 'sacrifice'] },
       ],

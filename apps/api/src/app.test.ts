@@ -27,9 +27,9 @@ const now = new Date('2026-09-01T00:00:00.000Z');
 const seededForm = {
   id:              '00000000-0000-4000-8000-000000000001',
   creatorId:       '00000000-0000-4000-8000-000000000002',
-  title:           'The Samurai Oath',
+  title:           'Spring garden open day',
   description:     'A form',
-  slug:            'samurai-oath',
+  slug:            'spring-garden-open-day',
   status:          'published' as const,
   visibility:      'public' as const,
   theme:           'blossom',
@@ -117,7 +117,7 @@ describe('GET /api/v1/forms/{slug}', () => {
   it('returns every property the public form page needs', async () => {
     vi.mocked(getFormBySlug).mockResolvedValue({ ...seededForm, fields: [seededField] });
 
-    const res  = await fetch(`${baseUrl}/api/v1/forms/samurai-oath`);
+    const res  = await fetch(`${baseUrl}/api/v1/forms/spring-garden-open-day`);
     const body = (await res.json()) as { success: boolean; data: Record<string, unknown> };
 
     expect(res.status).toBe(200);
@@ -147,7 +147,7 @@ describe('GET /api/v1/forms/{slug}', () => {
   it('never exposes the form password hash', async () => {
     vi.mocked(getFormBySlug).mockResolvedValue({ ...seededForm, fields: [seededField] });
 
-    const res  = await fetch(`${baseUrl}/api/v1/forms/samurai-oath`);
+    const res  = await fetch(`${baseUrl}/api/v1/forms/spring-garden-open-day`);
     const body = (await res.json()) as { data: Record<string, unknown> };
 
     expect(body.data).not.toHaveProperty('passwordHash');
@@ -163,7 +163,7 @@ describe('tRPC error logging', () => {
     vi.mocked(getFormBySlug).mockRejectedValue(boom);
     const logged = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
 
-    const res = await bySlug('samurai-oath');
+    const res = await bySlug('spring-garden-open-day');
 
     expect(res.status).toBe(500);
     expect(logged).toHaveBeenCalledWith({ path: 'forms.bySlug', err: boom }, expect.any(String));
