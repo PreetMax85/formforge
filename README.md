@@ -22,8 +22,9 @@ through a Game Engine Inspector interface.
 - **Analytics dashboard** — health score, Q1→Qn dropoff funnel,
   views→submit completion funnel, per-field breakdowns, time-series charts,
   rule-based insight cards
-- **Identity resolution pipeline** — honeypot anti-spam → Turnstile CAPTCHA →
-  spam cluster detection → 30s deduplication hash → transactional insert
+- **Submission checks** — honeypot, optional Turnstile CAPTCHA, per-network rate
+  limit, and one id per response so a retry is stored once; a suspected burst is
+  logged, never silently dropped
 - **Tiered rate limiting** — global, login/signup, token refresh, submission,
   view-count, and password-reset limiters
 - **QR code sharing** — one-click share modal for every published form
