@@ -584,6 +584,10 @@ A theme is data plus an optional canvas effect.
 
 Never give `FormRenderer` an opaque background: it would hide the effect.
 
+Reduced motion keeps every effect still. Only `ThemeDemo` may pass
+`ignoreReducedMotion`, from its "Play effects anyway" button. Public forms and
+the builder never do.
+
 ---
 
 ## 15. Honeypot Anti-Spam Pattern

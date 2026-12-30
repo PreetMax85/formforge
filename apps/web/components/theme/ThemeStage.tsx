@@ -16,6 +16,8 @@ interface ThemeStageProps {
   settings: ThemeSettings;
   /** Respondent progress from 0 to 1. */
   progress: number;
+  /** Animate even when the system asks for reduced motion. See ThemeDemo. */
+  ignoreReducedMotion?: boolean;
   children: ReactNode;
   ref?:     Ref<ThemeStageHandle>;
 }
@@ -27,7 +29,7 @@ const PHONE = 640;
  * Fills its parent. Elements marked `data-keep="column"` (wide screens) or
  * `data-keep="card"` (phones) are kept clear of particles.
  */
-export default function ThemeStage({ theme, settings, progress, children, ref }: ThemeStageProps) {
+export default function ThemeStage({ theme, settings, progress, ignoreReducedMotion = false, children, ref }: ThemeStageProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const engineRef = useRef<EffectEngine | null>(null);
@@ -90,6 +92,7 @@ export default function ThemeStage({ theme, settings, progress, children, ref }:
           },
           reducedMotion: motion.matches,
         },
+        ignoreReducedMotion,
         onError: (error) => {
           console.error('Theme effect stopped', error);
           setFailed(true);
@@ -121,7 +124,7 @@ export default function ThemeStage({ theme, settings, progress, children, ref }:
       engine?.destroy();
       engineRef.current = null;
     };
-  }, [factory, theme]);
+  }, [factory, theme, ignoreReducedMotion]);
 
   useEffect(() => {
     engineRef.current?.setProgress(progress);
@@ -151,6 +154,7 @@ export default function ThemeStage({ theme, settings, progress, children, ref }:
       ref={rootRef}
       data-theme={theme}
       data-scheme={THEME_REGISTRY[theme].scheme}
+      data-ignore-reduced-motion={ignoreReducedMotion || undefined}
       className="ff-stage @container relative isolate h-full w-full overflow-hidden"
       style={themeCssVariables(theme, accent)}
     >

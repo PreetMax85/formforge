@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type ReactNode } from 'react';
+import { Play } from 'lucide-react';
 import { THEME_KEYS, THEME_REGISTRY, resolveAccent, type ThemeKey } from '@repo/shared';
 import ThemedForm from './ThemedForm';
 import type { Field } from '~/lib/types/field';
@@ -21,16 +22,16 @@ interface ThemeDemoProps {
   lead?: ReactNode;
   /** Set when the demo is one part of a page, which then owns the top heading. */
   embedded?: boolean;
-  /** Themes to offer. All of them by default. */
-  themes?: readonly ThemeKey[];
   initialTheme?: ThemeKey;
 }
 
 /** Theme, accent and effect switches above a real two-question form that sends nothing. */
-export default function ThemeDemo({ className, lead, embedded = false, themes = THEME_KEYS, initialTheme = 'blossom' }: ThemeDemoProps) {
+export default function ThemeDemo({ className, lead, embedded = false, initialTheme = 'blossom' }: ThemeDemoProps) {
   const [theme, setTheme] = useState<ThemeKey>(initialTheme);
   const [accent, setAccent] = useState<string>();
   const [effect, setEffect] = useState(true);
+  // Only this demo offers a way past the system's reduced-motion setting, and only until it unmounts.
+  const [playAnyway, setPlayAnyway] = useState(false);
   // Bumped to start the sample over, so a new theme's finale can be watched.
   const [run, setRun] = useState(0);
   const finished = useRef(false);
@@ -44,7 +45,7 @@ export default function ThemeDemo({ className, lead, embedded = false, themes = 
         {lead}
         {/* One scrolling row on phones, so the form starts higher. */}
         <div role="group" aria-label="Theme" className="flex w-full min-w-0 gap-1 overflow-x-auto max-sm:pr-8 max-sm:[mask-image:linear-gradient(to_right,black_85%,transparent)] sm:w-auto sm:flex-wrap">
-          {themes.map((key) => (
+          {THEME_KEYS.map((key) => (
             <button
               key={key}
               type="button"
@@ -81,12 +82,31 @@ export default function ThemeDemo({ className, lead, embedded = false, themes = 
             </label>
           )}
         </div>
+        {/* Shown by CSS alone, so the server's HTML is right for everyone. */}
+        <div className="hidden w-full flex-wrap items-center gap-x-3 gap-y-2 text-[13px] text-[#b4b4bf] motion-reduce:flex">
+          <button
+            type="button"
+            aria-pressed={playAnyway}
+            onClick={() => {
+              setPlayAnyway(!playAnyway);
+              if (playAnyway) return;
+              setEffect(true);
+              if (finished.current) setRun((n) => n + 1);
+            }}
+            className="flex shrink-0 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-[#ededf0] ring-1 ring-inset ring-[#74747f] hover:text-white aria-pressed:bg-[#ededf0] aria-pressed:text-[#141417] aria-pressed:ring-[#ededf0]"
+          >
+            <Play size={13} aria-hidden="true" />
+            Play effects anyway
+          </button>
+          {playAnyway ? 'Playing until you leave this page.' : 'Your device asks for less motion, so effects stay still.'}
+        </div>
       </div>
       <div className="min-h-0 flex-1">
         <ThemedForm
           key={run}
           mode="preview"
           embedded={embedded}
+          ignoreReducedMotion={playAnyway}
           // Only a submitted sample restarts on a theme change; answers in progress stay.
           onSubmitted={() => { finished.current = true; }}
           onProgress={(progress) => { if (progress < 1) finished.current = false; }}

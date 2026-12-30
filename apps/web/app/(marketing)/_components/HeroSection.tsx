@@ -10,9 +10,6 @@ const HERO_STATS = [
   { value: '0',                        label: 'sign-ins to answer' },
 ] as const;
 
-/** The switches show every theme but Neon. */
-const SHOWCASE_THEMES = THEME_KEYS.filter((key) => key !== 'neon');
-
 export default function HeroSection() {
   return (
     <section
@@ -186,7 +183,6 @@ export default function HeroSection() {
         {/* ── Live form column ────────────────────────────────── */}
         <ThemeDemo
           embedded
-          themes={SHOWCASE_THEMES}
           className="h-[700px] overflow-hidden border border-[#3c3c3c] shadow-[0_10px_60px_rgba(86,156,214,0.15),0_4px_20px_rgba(0,0,0,0.6)]"
         />
       </div>
