@@ -5,12 +5,12 @@ interface Mote { x: number; y: number; rise: number; size: number; phase: number
 interface Confetto { x: number; y: number; vx: number; vy: number; w: number; h: number; angle: number; spin: number; color: string }
 
 const GOLDS = ['#f4b82e', '#ffd978', '#c98f12', '#fff0c2'];
-/** Lamp position across the top, and the point on the floor it rests on. */
+/** Lamp position across the top, the point on the floor it rests on, and its sway in radians a second (7 to 11 seconds a cycle, each its own). */
 const LAMPS = [
-  { from: 0.04, to: 0.2, speed: 0.31 },
-  { from: 0.24, to: 0.02, speed: 0.23 },
-  { from: 0.76, to: 0.98, speed: 0.27 },
-  { from: 0.96, to: 0.8, speed: 0.19 },
+  { from: 0.04, to: 0.2, speed: 0.85 },
+  { from: 0.24, to: 0.02, speed: 0.65 },
+  { from: 0.76, to: 0.98, speed: 0.75 },
+  { from: 0.96, to: 0.8, speed: 0.58 },
 ];
 
 /** Spotlights brighten with progress; on submit they converge on Submit with gold confetti. */
