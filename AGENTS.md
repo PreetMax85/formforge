@@ -285,13 +285,13 @@ The rate limiters must use these exact export names:
 export const globalLimiter        // Applied to ALL routes via app.use() (200/15min)
 export const apiWriteLimiter      // Applied to login and signup (30/15min)
 export const refreshLimiter       // Applied to token refresh only (60/15min)
-export const submissionLimiter    // Applied to public form submission (5/15min)
+export const submissionLimiter    // Applied to public form submission (100/15min: a class shares one IP)
 export const viewLimiter          // Applied to view-count increments (60/15min)
 export const passwordResetLimiter // Applied to forgot/reset-password only
 ```
 
 `viewLimiter` is separate from `submissionLimiter` so view-count tracking isn't
-starved by the strict 5/15min submission cap. Using `submissionLimiter` for view
+starved by the submission cap. Using `submissionLimiter` for view
 increments corrupts the health score (40% weighted on completion rate = responses/views).
 
 `refreshLimiter` MUST cover the `refresh` endpoint. Without a limit, a stolen
@@ -314,12 +314,12 @@ The wording is precise — do not paraphrase.
 ### In `responses.service.ts` — at the start of the submit function:
 
 ```typescript
-// Multi-Strategy Identity Resolution Pipeline:
-// 1. Zod Payload Integrity Verification
-// 2. Finite State Machine Gate (Ensure form is PUBLISHED)
-// 3. Cryptographic Session Token Verification
-// 4. IP/UA Fingerprint Fallback with Distributed Mutex Lock
-// 5. Transactional Relational Integrity Check
+// Submission checks, in order:
+// 1. Input shape (Zod, in the tRPC router)
+// 2. Form is published, open and accepts this respondent
+// 3. CAPTCHA, when enabled
+// 4. Repeat of the same submission
+// 5. Response limit, inside the transaction
 ```
 
 Each numbered step must map to actual code beneath it.
@@ -344,9 +344,8 @@ place it in `computeResponseCompletionFunnel` (which does not use CTEs).
 ### In `responses.service.ts` — after the transaction closes:
 
 ```typescript
-// Dead Letter Queue (DLQ) pattern: email notifications dispatched
-// post-transaction to prevent blocking the critical submission path.
-// Failed notifications are logged via pino for manual retry.
+// Emails go out after the transaction, so a slow or failing email provider
+// never blocks or loses a response. Failures are logged, not retried.
 ```
 
 ### In `rateLimit.ts`:
@@ -512,11 +511,14 @@ return await db.transaction(async (tx) => {
 });
 ```
 
-The submission hash includes `respondentEmail` and `respondentName` to avoid
-false-positive duplicate rejection when multiple users share the same NAT IP:
+The submission hash identifies one filled-in response. The browser creates
+`submissionId`, repeats it on a retry and replaces it once submitted. Never
+build the hash from IP, user agent or time: people on one network share those,
+and the second person's answers were silently dropped. Likewise a suspected spam
+burst is logged and kept, never answered with a fake success.
 ```typescript
 const submissionHash = createHash('sha256')
-  .update(`${input.ipAddress ?? ''}:${form.id}:${input.userAgent ?? ''}:${input.respondentEmail ?? ''}:${input.respondentName ?? ''}:${Math.floor(Date.now() / 30_000)}`)
+  .update(`${form.id}:${input.submissionId ?? randomUUID()}`)
   .digest('hex');
 ```
 

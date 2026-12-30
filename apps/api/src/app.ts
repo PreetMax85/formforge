@@ -20,6 +20,7 @@ import {
   refreshLimiter,
   passwordResetLimiter,
   submissionLimiter,
+  SUBMIT_PATH,
   viewLimiter,
   draftSaveLimiter,
   DRAFT_SAVE_PATH,
@@ -81,10 +82,10 @@ export function createApp(): express.Application {
 
   // Public form submission endpoints — stricter limiter on top of globalLimiter
   app.use('/api/v1/responses/submit', submissionLimiter);
-  app.use('/trpc/responses.submit',    submissionLimiter);
+  app.use(SUBMIT_PATH,                 submissionLimiter);
 
   // View count increment — lenient limiter so analytics aren't skewed.
-  // submissionLimiter (5/15min) was too strict and caused viewCount to
+  // submissionLimiter (then 5/15min) was too strict and caused viewCount to
   // drastically undercount, corrupting the health score (40% weighted
   // on completion rate = responses/views).
   app.use('/api/v1/forms/:formSlug/view', viewLimiter);

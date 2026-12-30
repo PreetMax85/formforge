@@ -82,3 +82,37 @@ describe('autosave rate limit', () => {
     expect(await globalRemaining()).toBe(before - 1);
   });
 });
+
+describe('submission rate limit', () => {
+  /** POST with an invalid body: answered 400 by input validation. */
+  const submit = (path = '/trpc/responses.submit?batch=1') =>
+    fetch(`${baseUrl}${path}`, {
+      method:  'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body:    '{}',
+    });
+
+  it('does not spend the global budget, whose refusal the form cannot read', async () => {
+    const remaining = async () =>
+      Number((await fetch(`${baseUrl}/health`)).headers.get('ratelimit-remaining'));
+    const before = await remaining();
+    await submit();
+    expect(await remaining()).toBe(before - 1);
+  });
+
+  it('lets a full class on one network submit, then says so in a form tRPC clients can read', async () => {
+    const statuses = [];
+    for (let i = 0; i < 99; i++) statuses.push((await submit()).status);
+    expect(statuses).not.toContain(429);
+
+    const refused = await submit();
+    expect(refused.status).toBe(429);
+    expect(await refused.json()).toMatchObject({
+      error: { message: expect.stringContaining('not been sent'), data: { code: 'TOO_MANY_REQUESTS', httpStatus: 429 } },
+    });
+
+    const rest = await submit('/api/v1/responses/submit');
+    expect(rest.status).toBe(429);
+    expect(await rest.json()).toMatchObject({ success: false, error: expect.stringContaining('not been sent') });
+  });
+});

@@ -40,10 +40,13 @@ export function isDraftSaveCall(req: Pick<Request, 'path'>): boolean {
   return req.path === DRAFT_SAVE_PATH;
 }
 
+/** The tRPC path the public form submits to. */
+export const SUBMIT_PATH = '/trpc/responses.submit';
+
 export const globalLimiter = rateLimit({
   windowMs:        15 * 60 * 1000,
   max:             200,
-  skip:            (req: Request): boolean => isServiceBindingCall(req) || isDraftSaveCall(req),
+  skip:            (req: Request): boolean => isServiceBindingCall(req) || isDraftSaveCall(req) || req.path === SUBMIT_PATH,
   standardHeaders: true,
   legacyHeaders:   false,
   message:         { success: false, error: 'Too many requests. Please try again later.' },
@@ -65,12 +68,21 @@ export const refreshLimiter = rateLimit({
   message:         { success: false, error: 'Too many requests. Please try again later.' },
 });
 
+const SUBMISSION_LIMIT_MESSAGE =
+  'Too many responses from this network right now. Yours has not been sent. Keep this page open and try again in a few minutes.';
+
+// 100, not 5: a whole class or office shares one public IP. globalLimiter skips
+// the form's path, or a class's page loads would use up its submissions.
 export const submissionLimiter = rateLimit({
   windowMs:        15 * 60 * 1000,
-  max:             5,
+  max:             100,
   standardHeaders: true,
   legacyHeaders:   false,
-  message:         { success: false, error: 'Too many submissions. Please try again later.' },
+  // The tRPC client can only read a tRPC-shaped error. Any other body reaches
+  // the respondent as "Unable to transform response from server".
+  message: (req: Request) => req.baseUrl.startsWith('/trpc')
+    ? { error: { message: SUBMISSION_LIMIT_MESSAGE, code: -32029, data: { code: 'TOO_MANY_REQUESTS', httpStatus: 429 } } }
+    : { success: false, error: SUBMISSION_LIMIT_MESSAGE },
 });
 
 export const viewLimiter = rateLimit({

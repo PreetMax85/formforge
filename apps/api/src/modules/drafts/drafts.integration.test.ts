@@ -5,7 +5,8 @@ import type { DraftContent } from '@repo/shared';
 
 const run = describe.skipIf(!process.env.TEST_DATABASE_URL);
 
-run('drafts service (Neon branch)', async () => {
+// Every query is a round trip to Neon, so the longest test sits near the default 5 s.
+run('drafts service (Neon branch)', { timeout: 30_000 }, async () => {
   const { db, closeDb } = await import('../../common/db/index');
   const { users, forms, fields, formDrafts, responses, responseAnswers } = await import('@repo/db/schema');
   const { getDraft, saveDraft, discardDraft, publishDraft } = await import('./drafts.service');

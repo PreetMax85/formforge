@@ -7,6 +7,8 @@ interface FormStore {
   answers:          Record<string, string | string[]>;
   isSubmitting:     boolean;
   isSubmitted:      boolean;
+  /** Sent with the response, so the API stores a retry once. */
+  submissionId:     string;
   setAnswer:        (fieldId: string, value: string | string[]) => void;
   nextStep:         () => void;
   prevStep:         () => void;
@@ -29,6 +31,7 @@ export function createFormStore(formSlug: string, mode: 'preview' | 'live' = 'li
         answers:      {},
         isSubmitting: false,
         isSubmitted:  false,
+        submissionId: crypto.randomUUID(),
 
         setAnswer:      (id, val) => set(s => ({ answers: { ...s.answers, [id]: val } })),
         nextStep:       ()        => set(s => ({ currentStep: s.currentStep + 1, direction: 'forward' })),
@@ -37,13 +40,14 @@ export function createFormStore(formSlug: string, mode: 'preview' | 'live' = 'li
         setSubmitting:  (v)       => set({ isSubmitting: v }),
         // Submitting ends when submitted; leaving it true left the next
         // response stuck on "Submitting..." after "Submit another response".
-        setSubmitted:   ()        => set({ isSubmitted: true, isSubmitting: false }),
+        // A new id too: this tab's next response is not a repeat of this one.
+        setSubmitted:   ()        => set({ isSubmitted: true, isSubmitting: false, submissionId: crypto.randomUUID() }),
         reset:          ()        => set({ currentStep: 0, direction: 'forward', answers: {}, isSubmitting: false, isSubmitted: false }),
       }),
       {
         name:       storageKey,
         storage:    createJSONStorage(() => sessionStorage),
-        partialize: (s) => ({ answers: s.answers }),
+        partialize: (s) => ({ answers: s.answers, submissionId: s.submissionId }),
       }
     )
   );

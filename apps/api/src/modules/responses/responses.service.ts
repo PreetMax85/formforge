@@ -1,4 +1,4 @@
-import { createHash } from 'crypto';
+import { createHash, randomUUID } from 'crypto';
 import bcrypt from 'bcryptjs';
 import { sql, eq, and, desc, lt, inArray, isNull, or, type SQL } from 'drizzle-orm';
 import { db } from '../../common/db/index';
@@ -27,16 +27,17 @@ interface SubmitResponseInput {
   userAgent?:       string;
   turnstileToken?:  string;
   password?:        string;
+  submissionId?:    string;
   _hp?:             string;
 }
 
 export async function submitResponse(input: SubmitResponseInput) {
-  // Multi-Strategy Identity Resolution Pipeline:
-  // 1. Zod Payload Integrity Verification
-  // 2. Finite State Machine Gate (Ensure form is PUBLISHED)
-  // 3. Cryptographic Session Token Verification
-  // 4. IP/UA Fingerprint Fallback with Distributed Mutex Lock
-  // 5. Transactional Relational Integrity Check
+  // Submission checks, in order:
+  // 1. Input shape (Zod, in the tRPC router)
+  // 2. Form is published, open and accepts this respondent
+  // 3. CAPTCHA, when enabled
+  // 4. Repeat of the same submission
+  // 5. Response limit, inside the transaction
 
   // Step 1: Zod handled upstream by tRPC SubmitResponseSchema
 
@@ -45,7 +46,7 @@ export async function submitResponse(input: SubmitResponseInput) {
     return { success: true, message: 'Response submitted successfully.' };
   }
 
-  // Step 2: Finite State Machine Gate
+  // Step 2: the form must be published, open and accept this respondent
   const form = await db.query.forms.findFirst({
     where: eq(forms.slug, input.formSlug),
     with: {
@@ -107,7 +108,7 @@ export async function submitResponse(input: SubmitResponseInput) {
     throw ApiError.badRequest(validation.error ?? 'Validation failed');
   }
 
-  // Step 3: Cryptographic Session Token Verification (Turnstile)
+  // Step 3: CAPTCHA (Turnstile)
   if (env.TURNSTILE_ENABLED) {
     if (!env.TURNSTILE_SECRET_KEY) {
       logger.error('[TURNSTILE] Enabled but secret key not configured — failing closed');
@@ -117,23 +118,25 @@ export async function submitResponse(input: SubmitResponseInput) {
     if (!valid) throw ApiError.badRequest('CAPTCHA verification failed');
   }
 
-  // Spam cluster detection
+  // A burst from one network is logged, never dropped: a class on shared Wi-Fi
+  // looks exactly like one, and a respondent who sees the thank-you screen must
+  // have been recorded. submissionLimiter is what slows real floods.
   const spamCheck = await detectSpamSubmissionCluster(form.id, { ...input, answers: liveAnswers });
   if (spamCheck.isSpam && spamCheck.confidence > 0.8) {
-    logger.warn({ formId: form.id, reason: spamCheck.reason }, 'Spam cluster detected');
-    return { success: true, message: 'Response submitted successfully.' };
+    logger.warn({ formId: form.id, reason: spamCheck.reason }, 'Possible spam burst; response kept');
   }
 
-  // Step 4: IP/UA Fingerprint — Distributed Mutex Lock
-  // Includes respondentEmail/Name to avoid false-positive duplicate rejection
-  // when multiple users share the same NAT IP (corporate WiFi, VPN, school).
+  // Step 4: the browser sends one id per filled-in response, so a double click
+  // or a retry carries the same id and the unique index keeps one row. IP,
+  // browser and time cannot tell two people on one network apart. A caller that
+  // sends no id gets a random one: a rare double beats a lost response.
   const submissionHash = createHash('sha256')
-    .update(`${input.ipAddress ?? ''}:${form.id}:${input.userAgent ?? ''}:${input.respondentEmail ?? ''}:${input.respondentName ?? ''}:${Math.floor(Date.now() / 30_000)}`)
+    .update(`${form.id}:${input.submissionId ?? randomUUID()}`)
     .digest('hex');
 
   const submissionHashExpiresAt = new Date(Date.now() + 30_000);
 
-  // Step 5: Transactional Relational Integrity Check
+  // Step 5: store the response
   // maxResponses is enforced atomically inside the transaction via a
   // conditional UPDATE to prevent TOCTOU races between concurrent submissions.
   const result = await db.transaction(async (tx) => {
@@ -194,9 +197,8 @@ export async function submitResponse(input: SubmitResponseInput) {
     return { success: true, message: 'Response already received.', duplicate: true };
   }
 
-  // Dead Letter Queue (DLQ) pattern: email notifications dispatched
-  // post-transaction to prevent blocking the critical submission path.
-  // Failed notifications are logged via pino for manual retry.
+  // Emails go out after the transaction, so a slow or failing email provider
+  // never blocks or loses a response. Failures are logged, not retried.
   if (form.notifyCreator) {
     sendResponseReceived({
       formTitle:      form.title,
