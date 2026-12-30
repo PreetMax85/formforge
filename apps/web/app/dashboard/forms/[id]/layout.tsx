@@ -3,141 +3,50 @@
 import { use, type ReactNode } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { BarChart2, Layers, Inbox, Settings, ArrowLeft, TrendingDown } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 
 interface FormLayoutProps {
-  children:  ReactNode;
-  params:    Promise<{ id: string }>;
+  children: ReactNode;
+  params:   Promise<{ id: string }>;
 }
 
 const TABS = [
-  { label: 'Overview',  icon: BarChart2, href: (id: string) => `/dashboard/forms/${id}`           },
-  { label: 'Builder',   icon: Layers,    href: (id: string) => `/dashboard/forms/${id}/builder`    },
-  { label: 'Responses', icon: Inbox,     href: (id: string) => `/dashboard/forms/${id}/responses`  },
-  { label: 'Drop-off',  icon: TrendingDown, href: (id: string) => `/dashboard/forms/${id}/insights`  },
-  { label: 'Settings',  icon: Settings,  href: (id: string) => `/dashboard/forms/${id}/settings`   },
+  { label: 'Overview',  path: '' },
+  { label: 'Builder',   path: '/builder' },
+  { label: 'Responses', path: '/responses' },
+  { label: 'Drop-off',  path: '/insights' },
+  { label: 'Settings',  path: '/settings' },
 ] as const;
 
-/**
- * Shared layout for all dashboard/forms/[id] sub-pages.
- * Renders a consistent tab bar: Overview | Builder | Responses | Settings.
- * Each tab links to the correct sub-route.
- */
+/** Frame for a form's pages. The builder brings its own top bar, so the tabs step aside there. */
 export default function FormLayout({ children, params }: FormLayoutProps) {
   const { id } = use(params);
   const pathname = usePathname();
-  const isBuilder = pathname.endsWith('/builder');
-
-  function isActive(href: string): boolean {
-    // Overview is active only on exact match
-    if (href === `/dashboard/forms/${id}`) {
-      return pathname === href;
-    }
-    return pathname.startsWith(href);
-  }
+  const base = `/dashboard/forms/${id}`;
 
   return (
-    <div
-      style={{
-        display:       'flex',
-        flexDirection: 'column',
-        height:        '100%',
-        background:    '#1e1e1e',
-      }}
-    >
-      {/* ── Tab bar ───────────────────────────────────────────── */}
-      {!isBuilder && (
-      <div
-        style={{
-          display:        'flex',
-          alignItems:     'stretch',
-          background:     '#252526',
-          borderBottom:   '1px solid #2a2a2a',
-          flexShrink:     0,
-          paddingLeft:    '8px',
-          overflowX:      'auto',
-        }}
-      >
-        {/* Dashboard back-link */}
-        <Link
-          href="/dashboard"
-          style={{
-            display:       'flex',
-            alignItems:    'center',
-            gap:           '6px',
-            padding:       '0 16px',
-            height:        '36px',
-            textDecoration:'none',
-            fontFamily:    "'JetBrains Mono', monospace",
-            fontSize:      '11px',
-            letterSpacing: '0.04em',
-            color:         '#6b7280',
-            borderRight:   '1px solid #2a2a2a',
-            transition:    'color 0.15s, background 0.15s',
-            whiteSpace:    'nowrap',
-          }}
-          onMouseEnter={(e) => {
-            (e.currentTarget as HTMLAnchorElement).style.color = '#9ca3af';
-            (e.currentTarget as HTMLAnchorElement).style.background = '#2a2a2a';
-          }}
-          onMouseLeave={(e) => {
-            (e.currentTarget as HTMLAnchorElement).style.color = '#6b7280';
-            (e.currentTarget as HTMLAnchorElement).style.background = 'transparent';
-          }}
-        >
-          <ArrowLeft size={12} />
-          Dashboard
-        </Link>
-
-        {TABS.map(({ label, icon: Icon, href }) => {
-          const to     = href(id);
-          const active = isActive(to);
-
-          return (
+    <div className="flex h-dvh flex-col bg-[#101013] text-[#ededf0]">
+      {!pathname.endsWith('/builder') && (
+        <nav aria-label="Form" className="flex h-13 shrink-0 items-stretch overflow-x-auto border-b border-[#26262c] px-2 text-[13px] sm:px-4">
+          <Link
+            href="/dashboard"
+            className="mr-2 flex shrink-0 items-center gap-1.5 px-2 text-[#a9a9b4] hover:text-[#ededf0] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#9b9cff]"
+          >
+            <ArrowLeft size={14} aria-hidden="true" /> All forms
+          </Link>
+          {TABS.map(({ label, path }) => (
             <Link
               key={label}
-              href={to}
-              style={{
-                display:       'flex',
-                alignItems:    'center',
-                gap:           '6px',
-                padding:       '0 16px',
-                height:        '36px',
-                textDecoration:'none',
-                fontFamily:    "'JetBrains Mono', monospace",
-                fontSize:      '11px',
-                letterSpacing: '0.04em',
-                color:         active ? '#d4d4d4' : '#6b7280',
-                background:    active ? '#1e1e1e' : 'transparent',
-                borderBottom:  active ? '2px solid #569cd6' : '2px solid transparent',
-                borderTop:     '2px solid transparent',
-                transition:    'color 0.15s, background 0.15s',
-                whiteSpace:    'nowrap',
-              }}
-              onMouseEnter={(e) => {
-                if (!active) {
-                  (e.currentTarget as HTMLAnchorElement).style.color = '#9ca3af';
-                  (e.currentTarget as HTMLAnchorElement).style.background = '#2a2a2a';
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!active) {
-                  (e.currentTarget as HTMLAnchorElement).style.color = '#6b7280';
-                  (e.currentTarget as HTMLAnchorElement).style.background = 'transparent';
-                }
-              }}
+              href={base + path}
+              aria-current={pathname === base + path ? 'page' : undefined}
+              className="flex shrink-0 items-center border-b-2 border-transparent px-3 text-[#a9a9b4] transition-colors hover:text-[#ededf0] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#9b9cff] aria-[current]:border-[#9b9cff] aria-[current]:text-[#ededf0]"
             >
-              <Icon size={12} />
               {label}
             </Link>
-          );
-        })}
-      </div>
+          ))}
+        </nav>
       )}
-      {/* ── Page content ──────────────────────────────────────── */}
-      <div style={{ flex: 1, overflowY: 'auto' }}>
-        {children}
-      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
     </div>
   );
 }

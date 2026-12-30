@@ -133,7 +133,7 @@ apps/web/
                                         PreviewOverlay, PublishDialog
     analytics/                        AnalyticsComponents.tsx (DropoffSummary, TimeSeries,
                                         InsightCards, AnswerCounts, OptionBreakdowns)
-    dashboard/                        Panel.tsx — the box every dashboard page uses
+    dashboard/                        Panel (the box every dashboard page uses), FormCard
     form/FormRenderer.tsx             SHARED renderer — used in preview AND live
     shared/                           LoadingScreen, ErrorBoundary, EmptyState, QRCodeModal
     theme/                            ThemeStage, ThemedForm, ThemeDemo, ThemeChip

@@ -1,6 +1,6 @@
 import { createHash } from 'crypto';
 import bcrypt from 'bcryptjs';
-import { sql, eq, and, desc, lt, inArray, isNull, or, type SQL } from 'drizzle-orm';
+import { getTableColumns, sql, eq, and, desc, lt, inArray, isNull, or, type SQL } from 'drizzle-orm';
 import { db } from '../../common/db/index';
 import { forms, fields, responses, responseAnswers } from '@repo/db/schema';
 import { ApiError, resolveVisibleFieldGraph, validateResponseAnswers } from '@repo/shared';
@@ -237,24 +237,24 @@ export async function listResponses(
 
   const conditions: SQL<unknown>[] = [eq(responses.formId, formId)];
   if (opts.cursor) {
-    // Composite cursor: createdAt|id — ensures stable pagination with
-    // ORDER BY createdAt DESC, id DESC (no skipped/duplicate rows)
+    // Composite cursor: createdAt|id, matching the ORDER BY. The time is
+    // Postgres's own text, because a JS Date drops the microseconds and then
+    // skips responses that arrived within the same millisecond.
     const sepIdx = opts.cursor.lastIndexOf('|');
     if (sepIdx > 0) {
-      const cursorDate = opts.cursor.slice(0, sepIdx);
+      const cursorTime = sql`${opts.cursor.slice(0, sepIdx)}::timestamp`;
       const cursorId   = opts.cursor.slice(sepIdx + 1);
-      const cursorCreatedAt = new Date(cursorDate);
       conditions.push(
         or(
-          lt(responses.createdAt, cursorCreatedAt),
-          and(eq(responses.createdAt, cursorCreatedAt), lt(responses.id, cursorId)),
+          lt(responses.createdAt, cursorTime),
+          and(eq(responses.createdAt, cursorTime), lt(responses.id, cursorId)),
         )!,
       );
     }
   }
 
   const rows = await db
-    .select()
+    .select({ ...getTableColumns(responses), cursorTime: sql<string>`${responses.createdAt}::text` })
     .from(responses)
     .where(and(...conditions))
     .orderBy(desc(responses.createdAt), desc(responses.id))
@@ -263,7 +263,7 @@ export async function listResponses(
   const hasMore = rows.length > opts.limit;
   const trimmed = hasMore ? rows.slice(0, opts.limit) : rows;
   const last = trimmed[trimmed.length - 1];
-  const nextCursor = hasMore && last ? `${last.createdAt.toISOString()}|${last.id}` : null;
+  const nextCursor = hasMore && last ? `${last.cursorTime}|${last.id}` : null;
 
   // Fetch answers for all returned responses
   const responseIds = trimmed.map(r => r.id);
@@ -292,7 +292,7 @@ export async function listResponses(
     answersByResponseId.set(answer.responseId, existing);
   }
 
-  const items = trimmed.map(r => ({
+  const items = trimmed.map(({ cursorTime: _, ...r }) => ({
     ...r,
     answers: (answersByResponseId.get(r.id) ?? []).map(a => ({
       ...a,

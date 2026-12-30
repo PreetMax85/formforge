@@ -19,8 +19,9 @@ export const UpdateFormSchema = z.object({
   visibility:      z.enum(['public', 'unlisted']).optional(),
   notifyCreator:   z.boolean().optional(),
   showProgressBar: z.boolean().optional(),
-  maxResponses:    z.number().int().positive().optional(),
-  expiresAt:       z.string().datetime().optional(),
+  /** Null removes the limit; left out, it stays as it is. The same goes for expiresAt. */
+  maxResponses:    z.number().int().positive().nullable().optional(),
+  expiresAt:       z.string().datetime().nullable().optional(),
 });
 
 export const PublishFormSchema = z.object({
