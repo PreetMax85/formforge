@@ -51,7 +51,11 @@ export async function getAnswerCounts(formId: string): Promise<AnswerCount[]> {
   return db
     .select({ fieldId: fields.id, label: fields.label, answered: count(responseAnswers.id) })
     .from(fields)
-    .leftJoin(responseAnswers, eq(responseAnswers.fieldId, fields.id))
+    .leftJoin(responseAnswers, and(
+      eq(responseAnswers.fieldId, fields.id),
+      // Typed and then cleared: stored, but not an answer.
+      sql`${responseAnswers.value} NOT IN ('""'::jsonb, '[]'::jsonb)`,
+    ))
     .where(and(eq(fields.formId, formId), isNull(fields.retiredAt), isNull(fields.conditions)))
     .groupBy(fields.id, fields.label, fields.order)
     .orderBy(fields.order);

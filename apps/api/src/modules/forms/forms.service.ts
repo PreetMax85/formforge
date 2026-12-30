@@ -160,7 +160,7 @@ export async function updateForm(
       ...(input.notifyCreator !== undefined && { notifyCreator: input.notifyCreator }),
       ...(input.showProgressBar !== undefined && { showProgressBar: input.showProgressBar }),
       ...(input.maxResponses !== undefined && { maxResponses: input.maxResponses }),
-      ...(input.expiresAt !== undefined && { expiresAt: new Date(input.expiresAt) }),
+      ...(input.expiresAt !== undefined && { expiresAt: input.expiresAt === null ? null : new Date(input.expiresAt) }),
       updatedAt: new Date(),
     })
     .where(eq(forms.id, id))

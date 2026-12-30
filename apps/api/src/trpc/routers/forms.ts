@@ -225,13 +225,6 @@ const formsRouter = router({
       return { success: true as const, message: 'Form found', data: form };
     }),
 
-  exportCsv: protectedProcedure
-    .meta({ openapi: { enabled: false, method: 'GET', path: '/forms/{id}/export', tags: ['Forms'], description: 'Export all responses for a form as CSV (not yet implemented).' } })
-    .input(z.object({ id: z.string().uuid() }))
-    .query(async ({ input, ctx }) => {
-      await getFormById(input.id, ctx.user.sub);
-      throw ApiError.internal('CSV export not yet implemented');
-    }),
 });
 
 export { formsRouter };
