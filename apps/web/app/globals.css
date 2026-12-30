@@ -369,6 +369,15 @@
   [data-thanks="glitch"] .ff-thanks-title { animation: ff-glitch 0.32s steps(3) 1s; }
 }
 
+/* ── Landing headline cursor ──────────────────────────────────────── */
+@keyframes cursor-blink {
+  0%, 50%   { opacity: 1; }
+  51%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cursor-blink { animation: cursor-blink 1s steps(2, start) infinite; }
+}
+
 @keyframes skeleton-pulse {
   0%, 100% { opacity: 0.5; }
   50%       { opacity: 1; }
