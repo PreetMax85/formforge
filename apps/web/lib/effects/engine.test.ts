@@ -42,12 +42,12 @@ function fakeHost(reducedMotion = false) {
   };
 }
 
-function start(reducedMotion = false, draw: (frame: EffectFrame) => void = () => {}) {
+function start(reducedMotion = false, draw: (frame: EffectFrame) => void = () => {}, ignoreReducedMotion?: boolean) {
   const fake = fakeHost(reducedMotion);
   const frames: EffectFrame[] = [];
   const onError = vi.fn();
   const engine = createEffectEngine({
-    canvas: fakeCanvas(), accent: '#ffffff', progress: 0, host: fake.host, onError,
+    canvas: fakeCanvas(), accent: '#ffffff', progress: 0, host: fake.host, onError, ignoreReducedMotion,
     factory: () => ({ draw: (frame) => { frames.push(frame); draw(frame); } }),
   });
   engine.resize(800, 600, 3);
@@ -71,6 +71,16 @@ describe('effect engine', () => {
     engine.playFinale({ x: 1, y: 1 });
     expect(fake.running()).toBe(false);
     expect(frames.map((f) => [f.progress, f.dt, f.finale])).toEqual([[0, 0, null], [1, 0, null]]);
+  });
+
+  it('with reduced motion animates and plays the finale once told to ignore it', () => {
+    const { engine, fake, frames } = start(true, undefined, true);
+    fake.step(0.1);
+    expect(fake.running()).toBe(true);
+    expect(frames.at(-1)!.time).toBeGreaterThan(0);
+    engine.playFinale({ x: 1, y: 1 });
+    fake.step(0.1);
+    expect(frames.at(-1)!.finale).toBeGreaterThan(0);
   });
 
   it('stops after an effect throws instead of breaking the form', () => {

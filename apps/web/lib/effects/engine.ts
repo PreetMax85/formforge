@@ -26,6 +26,8 @@ interface EngineOptions {
   accent:   string;
   progress: number;
   host:     EngineHost;
+  /** Animate even when the host asks for reduced motion, because the viewer pressed play. */
+  ignoreReducedMotion?: boolean;
   /** Called once if the effect throws; the engine has already stopped. */
   onError(error: unknown): void;
 }
@@ -53,6 +55,7 @@ export function clearanceFrom(rects: readonly Rect[], x: number, y: number): num
 export function createEffectEngine(options: EngineOptions): EffectEngine {
   const { canvas, factory, host, onError } = options;
   const context = canvas.getContext('2d');
+  const still = host.reducedMotion && !options.ignoreReducedMotion;
 
   let effect: Effect | null = null;
   let handle: number | null = null;
@@ -108,7 +111,7 @@ export function createEffectEngine(options: EngineOptions): EffectEngine {
   }
 
   function start(): void {
-    if (dead || host.reducedMotion || host.isHidden() || handle !== null) return;
+    if (dead || still || host.isHidden() || handle !== null) return;
     handle = host.requestFrame(tick);
   }
 
@@ -141,21 +144,21 @@ export function createEffectEngine(options: EngineOptions): EffectEngine {
     },
     setProgress(next) {
       target = Math.min(1, Math.max(0, next));
-      if (host.reducedMotion) {
+      if (still) {
         progress = target;
         paint(0);
       }
     },
     setAccent(next) {
       accent = next;
-      if (host.reducedMotion) paint(0);
+      if (still) paint(0);
     },
     setKeepClear(next) {
       rects = next;
-      if (host.reducedMotion) paint(0);
+      if (still) paint(0);
     },
     playFinale(from) {
-      if (host.reducedMotion) return;
+      if (still) return;
       origin = from;
       finale = 0;
     },

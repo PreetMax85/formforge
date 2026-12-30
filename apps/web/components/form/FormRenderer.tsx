@@ -44,6 +44,8 @@ interface FormRendererProps {
    * Inside another page: headings start a level lower.
    */
   embedded?:    boolean;
+  /** Animate the thank-you screen even when the system asks for reduced motion. */
+  ignoreReducedMotion?: boolean;
   /** Share of the form that is done, from 0 to 1. */
   onProgress?:  (progress: number) => void;
   /** Called once on submit, with the Submit button's position in the viewport. */
@@ -71,7 +73,7 @@ const slideVariants = {
  * Shared form renderer.
  * One question at a time, with framer-motion slide transitions.
  */
-export function FormRenderer({ formConfig, mode, embedded = false, onProgress, onSubmitted }: FormRendererProps) {
+export function FormRenderer({ formConfig, mode, embedded = false, ignoreReducedMotion, onProgress, onSubmitted }: FormRendererProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const Title = embedded ? 'h2' : 'h1';
   const Question = embedded ? 'h3' : 'h2';
@@ -281,6 +283,7 @@ export function FormRenderer({ formConfig, mode, embedded = false, onProgress, o
         message={formConfig.thankYouMessage ?? 'Your response has been recorded.'}
         resetLabel={mode === 'live' ? 'Submit another response' : 'Start again'}
         headingLevel={embedded ? 2 : 1}
+        ignoreReducedMotion={ignoreReducedMotion}
         onReset={() => {
           reset();
           setRespondentEmail('');
