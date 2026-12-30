@@ -9,4 +9,4 @@ export type ResponseAnswer = InferSelectModel<typeof responseAnswers>;
 export type FormWithFields = Form & { fields: Field[] };
 export type ResponseWithAnswers = Response & { answers: ResponseAnswer[] };
 
-export type { DropoffRow, FunnelStage, FormInsight, FormInsightIcon, FormStats, FormAnalyticsStats, OptionBreakdown, DropoffInsights, QuestionDropoff, WordingResult } from './analytics';
+export type { AnswerCount, FormInsight, FormInsightIcon, FormStats, FormAnalyticsStats, OptionBreakdown, DropoffInsights, QuestionDropoff, WordingResult } from './analytics';

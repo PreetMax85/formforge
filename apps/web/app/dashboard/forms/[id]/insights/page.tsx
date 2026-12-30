@@ -2,12 +2,10 @@
 
 import { use } from 'react';
 import type { DropoffInsights, QuestionDropoff } from '@repo/shared';
+import { readDropoff } from '~/lib/analytics/dropoff';
 import { trpc } from '~/trpc/client';
 import LoadingScreen from '~/components/shared/LoadingScreen';
 import { useDelayedLoading } from '~/lib/hooks/useDelayedLoading';
-
-/** Fewer people than this leaving one question could easily be chance. */
-const CLEAR_LOSS = 5;
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 const seconds = (ms: number) => (ms < 10_000 ? `${(ms / 1000).toFixed(1)} s` : `${Math.round(ms / 1000)} s`);
@@ -15,28 +13,24 @@ const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`;
 const name = (q: QuestionDropoff) => q.label || 'Untitled question';
 
 function Headline({ data }: { data: DropoffInsights }) {
-  const worst = data.questions.find((q) => q.fieldId === data.worstFieldId);
-  const small = data.visits < data.minimumVisits;
-  const anyLeft = data.questions.some((q) => q.left > 0);
-  const clear = worst && !small && worst.left >= CLEAR_LOSS;
+  const { headline, worst, small } = readDropoff(data);
+  // Shown with the small-sample warning, where it is not a verdict.
+  const leader = data.questions.find((q) => q.fieldId === data.worstFieldId);
 
   return (
     <header>
       <h1 className="font-[family-name:var(--font-display)] text-2xl font-semibold leading-snug">
-        {!anyLeft ? 'Nobody has left partway yet.'
-          : small ? 'Too early to name a problem question.'
-          : !clear ? 'No question stands out yet.'
-          : <>Question {worst.number} loses the most people: “{name(worst)}”</>}
+        {headline}
       </h1>
       <p className="mt-2 text-sm leading-6 text-[#b4b4bf]">
-        {clear && <>{worst.left} of the {worst.reached} who reached it left there ({percent(worst.left / worst.reached)}). </>}
+        {worst && <>{worst.left} of the {worst.reached} who reached it left there ({percent(worst.left / worst.reached)}). </>}
         Based on {data.visits} {data.visits === 1 ? 'visit' : 'visits'} in the last 90 days, {data.submitted} of them submitted.
         {data.inProgress > 0 && <> {data.inProgress} more may still be answering and are not counted.</>}
       </p>
       {small && data.visits > 0 && (
         <p role="note" className="mt-3 rounded-lg border border-[#6b5a2a] bg-[#211c10] px-4 py-3 text-sm text-[#f0dca0]">
           With fewer than {data.minimumVisits} visits, one person can change the picture completely. Treat the numbers below as anecdotes.
-          {worst && <> So far {people(worst.left)} left at question {worst.number}.</>}
+          {leader && <> So far {people(leader.left)} left at question {leader.number}.</>}
         </p>
       )}
     </header>
@@ -115,7 +109,7 @@ export default function InsightsPage({ params }: { params: Promise<{ id: string 
               <Row
                 key={q.fieldId}
                 question={q}
-                worst={q.fieldId === data.worstFieldId && data.visits >= data.minimumVisits && q.left >= CLEAR_LOSS}
+                worst={q.fieldId === readDropoff(data).worst?.fieldId}
               />
             ))}
           </ol>
