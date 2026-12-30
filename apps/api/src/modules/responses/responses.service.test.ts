@@ -1,10 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { responseAnswers } from '@repo/db/schema';
 import { validateResponseAnswers, submitResponse, answerLabel } from './responses.service';
+import { detectSpamSubmissionCluster } from '../analytics/analytics.service';
 
 const dbMock = vi.hoisted(() => ({
   findFirst: vi.fn(),
   answerInserts: [] as unknown[][],
+  responseInserts: [] as { submissionHash: string }[],
   responsesTable: { current: undefined as unknown },
 }));
 
@@ -19,6 +21,7 @@ vi.mock('../../common/db/index', () => ({
               dbMock.answerInserts.push(rows as unknown[]);
               return Promise.resolve();
             }
+            dbMock.responseInserts.push(rows as { submissionHash: string });
             return { onConflictDoNothing: () => ({ returning: async () => [{ id: 'response-1' }] }) };
           },
         }),
@@ -166,5 +169,58 @@ describe('submitResponse answers to removed questions', () => {
     });
     expect(result.success).toBe(true);
     expect(dbMock.answerInserts).toEqual([]);
+  });
+});
+
+describe('submitResponse never loses a response behind a thank-you screen', () => {
+  const publishedForm = {
+    id: 'form-1', slug: 'form', title: 'Form', status: 'published', expiresAt: null,
+    requireEmail: false, allowAnonymous: true, passwordHash: null, notifyCreator: false,
+    fields: [{
+      id: 'f-live', type: 'short_text', required: false, config: {}, label: 'Name',
+      conditions: null, order: 0,
+    }],
+    creator: { email: 'owner@example.com' },
+  };
+  // Same school network, same laptop model, no name or email: everything the
+  // server can see about two students is identical.
+  const student = {
+    formSlug: 'form', answers: [{ fieldId: 'f-live', value: 'Yes' }], sendEmailCopy: false,
+    ipAddress: '203.0.113.7', userAgent: 'school-laptop',
+  };
+
+  beforeEach(() => {
+    dbMock.answerInserts.length = 0;
+    dbMock.responseInserts.length = 0;
+    dbMock.findFirst.mockReset();
+    dbMock.findFirst.mockResolvedValue(publishedForm);
+  });
+
+  it('stores a response that looks like part of a burst from one network', async () => {
+    vi.mocked(detectSpamSubmissionCluster).mockResolvedValueOnce({ isSpam: true, confidence: 0.9, reason: 'burst' });
+    await submitResponse(student);
+    expect(dbMock.answerInserts).toHaveLength(1);
+  });
+
+  it('does not treat two people with identical details as one', async () => {
+    await submitResponse({ ...student, submissionId: '11111111-1111-4111-8111-111111111111' });
+    await submitResponse({ ...student, submissionId: '22222222-2222-4222-8222-222222222222' });
+    const [first, second] = dbMock.responseInserts;
+    expect(first?.submissionHash).not.toBe(second?.submissionHash);
+  });
+
+  it('gives a repeated submission the same hash, so the database keeps one', async () => {
+    const attempt = { ...student, submissionId: '11111111-1111-4111-8111-111111111111' };
+    await submitResponse(attempt);
+    await submitResponse(attempt);
+    const [first, second] = dbMock.responseInserts;
+    expect(first?.submissionHash).toBe(second?.submissionHash);
+  });
+
+  it('keeps every submission from a caller that sends no submission id', async () => {
+    await submitResponse(student);
+    await submitResponse(student);
+    const [first, second] = dbMock.responseInserts;
+    expect(first?.submissionHash).not.toBe(second?.submissionHash);
   });
 });

@@ -241,6 +241,7 @@ export function FormRenderer({ formConfig, mode }: FormRendererProps) {
       answers:         answersArr,
       respondentEmail: respondentEmail || undefined,
       sendEmailCopy:   !!respondentEmail,
+      submissionId:    useFormStore.getState().submissionId,
       _hp:             hpRef.current?.value ?? '',
     });
   }

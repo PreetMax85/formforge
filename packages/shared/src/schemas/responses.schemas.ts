@@ -13,6 +13,8 @@ export const SubmitResponseSchema = z.object({
   sendEmailCopy:   z.boolean().default(false),
   turnstileToken:  z.string().optional(),
   password:        z.string().max(200).optional(),
+  /** One per filled-in response: a retry repeats it, so it is stored once. */
+  submissionId:    z.string().uuid().optional(),
   _hp:             z.string().optional(),
 });
 
