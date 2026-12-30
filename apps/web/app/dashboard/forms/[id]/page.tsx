@@ -113,7 +113,7 @@ export default function FormOverviewPage({ params }: { params: Promise<{ id: str
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {/* A form that was never published has no link worth handing out. */}
-          {form.publishedAt && (
+          {(live || form.publishedAt) && (
             <>
               <button type="button" onClick={() => setQrOpen(true)} className={BUTTON}>
                 <QrCode size={14} aria-hidden="true" /> QR code
