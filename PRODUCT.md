@@ -39,11 +39,10 @@ Two things set FormForge apart from Tally, Typeform and Google Forms:
 1. **Respondent craft.** One question at a time, focused and minimal, with
    themes and effects that make filling in a form feel good rather than feel
    like paperwork.
-2. **Honest analytics.** Showing where respondents really drop off. This is a
-   committed direction, **not a current capability**: today only "viewed" and
-   "submitted" are measured for real, and the per-question drop-off and
-   "started"/"halfway" funnel stages are derived from submitted responses. Until
-   respondent telemetry exists, no surface may claim true drop-off tracking.
+2. **Honest analytics.** Showing where respondents really drop off,
+   measured from anonymous visit records, never derived from submitted
+   responses, which only contain people who finished. No surface names a problem
+   question from fewer than 20 visits.
 
 ## Operating Context
 
@@ -61,7 +60,7 @@ Two things set FormForge apart from Tally, Typeform and Google Forms:
 
 - 10 field types, conditional show/hide logic, multi-step one-question-at-a-time
   rendering, themes with animated backgrounds, QR sharing, response limits and
-  expiry, password-protected forms, and analytics (health score, funnels,
+  expiry, password-protected forms, and analytics (health score, drop-off,
   per-field and per-option breakdowns, time series, rule-based insights).
 - Click to add fields, with drag as an alternative. Drag must never be the only
   way to place or reorder anything.

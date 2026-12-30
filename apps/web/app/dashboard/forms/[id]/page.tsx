@@ -1,179 +1,55 @@
 'use client';
 
 import { useState, useEffect, use } from 'react';
-import { trpc } from '~/trpc/client';
-import {
-  FormHealthScore,
-} from '~/components/analytics/FormHealthScore';
-import {
-  DropoffFunnel,
-  CompletionFunnel,
-  TimeSeries,
-  InsightCards,
-  FieldBreakdown,
-  OptionBreakdownChart,
-} from '~/components/analytics/AnalyticsComponents';
-import {
-  BarChart2, ExternalLink, Copy, CheckCircle,
-  FileText, Clock, Eye, QrCode,
-} from 'lucide-react';
 import Link from 'next/link';
+import { Check, Copy, ExternalLink, Pencil, QrCode } from 'lucide-react';
+import { trpc } from '~/trpc/client';
+import { FormHealthScore } from '~/components/analytics/FormHealthScore';
+import {
+  AnswerCounts, DropoffSummary, InsightCards, OptionBreakdowns, TimeSeries,
+} from '~/components/analytics/AnalyticsComponents';
+import { BUTTON, BUTTON_PRIMARY } from '~/components/builder/ui';
+import { PanelSkeleton } from '~/components/dashboard/Panel';
 import QRCodeModal from '~/components/shared/QRCodeModal';
 import LoadingScreen from '~/components/shared/LoadingScreen';
 import { useDelayedLoading } from '~/lib/hooks/useDelayedLoading';
 
-/* ── No responses yet ────────────────────────────────────────────── */
-/**
- * Replaces every analytics panel while a form has no responses: one clear
- * next step instead of stat tiles at zero and a page of empty charts.
- * Keyed on responses rather than status, because an unpublished form goes
- * back to draft but keeps the responses it collected.
- */
-function NoResponsesYet({
-  isPublished,
-  viewCount,
-  builderHref,
-  onCopyLink,
-  copied,
-}: {
+interface NoResponsesYetProps {
   isPublished: boolean;
   viewCount:   number;
   builderHref: string;
   onCopyLink:  () => void;
   copied:      boolean;
-}) {
-  const actionStyle: React.CSSProperties = {
-    fontFamily:     "'JetBrains Mono', monospace",
-    fontSize:       '11px',
-    fontWeight:     700,
-    color:          '#0e0e0e',
-    background:     '#569cd6',
-    border:         'none',
-    padding:        '8px 16px',
-    textDecoration: 'none',
-    cursor:         'pointer',
-  };
+}
 
+/**
+ * Replaces every analytics panel while a form has no responses: one clear
+ * next step instead of zeros and a page of empty charts.
+ * Keyed on responses rather than status, because an unpublished form goes
+ * back to draft but keeps the responses it collected.
+ */
+function NoResponsesYet({ isPublished, viewCount, builderHref, onCopyLink, copied }: NoResponsesYetProps) {
   return (
-    <div
-      className="flex flex-col items-center justify-center text-center"
-      style={{
-        background: '#141414',
-        border:     '1px solid #2a2a2a',
-        padding:    '64px 24px',
-        gap:        '12px',
-      }}
-    >
-      <BarChart2 size={28} style={{ color: '#569cd6' }} />
-      <h2
-        style={{
-          fontFamily: "'Space Grotesk', sans-serif",
-          fontSize:   '18px',
-          fontWeight: 600,
-          color:      'var(--text-primary)',
-        }}
-      >
-        No responses yet
-      </h2>
-      <p
-        style={{
-          fontSize:   '13px',
-          color:      'var(--text-secondary)',
-          maxWidth:   '440px',
-          lineHeight: 1.6,
-        }}
-      >
+    <div className="flex flex-col items-center rounded-xl border border-[#26262c] bg-[#17171a] px-6 py-16 text-center">
+      <h2 className="font-[family-name:var(--font-display)] text-lg font-semibold">No responses yet</h2>
+      <p className="mb-5 mt-2 max-w-md text-[13px] leading-6 text-[#a9a9b4]">
         {isPublished
           ? `Your form is live${viewCount > 0 ? ` and has been opened ${viewCount.toLocaleString()} time${viewCount === 1 ? '' : 's'}` : ''}. Share the link to start collecting responses; charts appear here after the first one.`
           : 'This form is a draft. Publish it from the builder and share the link; charts appear here after the first response.'}
       </p>
-      <div style={{ marginTop: '8px' }}>
-        {isPublished ? (
-          <button onClick={onCopyLink} className="flex items-center gap-1.5" style={actionStyle}>
-            {copied ? <CheckCircle size={12} /> : <Copy size={12} />}
-            {copied ? 'Copied!' : 'Copy link'}
-          </button>
-        ) : (
-          <Link href={builderHref} style={actionStyle}>
-            Open Builder
-          </Link>
-        )}
-      </div>
+      {isPublished ? (
+        <button type="button" onClick={onCopyLink} className={BUTTON_PRIMARY}>
+          {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+          {copied ? 'Copied' : 'Copy link'}
+        </button>
+      ) : (
+        <Link href={builderHref} className={BUTTON_PRIMARY}>Open builder</Link>
+      )}
     </div>
   );
 }
 
-/* ── Loading skeleton ─────────────────────────────────────────────── */
-function Skeleton({ h = 200 }: { h?: number }) {
-  return (
-    <div
-      style={{
-        height:     `${h}px`,
-        background: '#141414',
-        border:     '1px solid #2a2a2a',
-        animation:  'skeleton-pulse 1.5s ease-in-out infinite',
-      }}
-    />
-  );
-}
-
-/* ── Stat pill ────────────────────────────────────────────────────── */
-function StatPill({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon:  React.ElementType;
-  label: string;
-  value: string | number;
-}) {
-  return (
-    <div
-      style={{
-        background:  '#141414',
-        border:      '1px solid #2a2a2a',
-        padding:     '16px 20px',
-        display:     'flex',
-        alignItems:  'center',
-        gap:         '12px',
-      }}
-    >
-      <Icon size={16} style={{ color: '#569cd6', flexShrink: 0 }} />
-      <div>
-        <div
-          style={{
-            fontFamily:  "'Space Grotesk', sans-serif",
-            fontSize:    '22px',
-            fontWeight:  700,
-            color:       '#d4d4d4',
-            lineHeight:  1,
-          }}
-        >
-          {value}
-        </div>
-        <div
-          style={{
-            fontFamily:    "'JetBrains Mono', monospace",
-            fontSize:      '10px',
-            color:         '#6b7280',
-            marginTop:     '4px',
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
-          }}
-        >
-          {label}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ── Page ─────────────────────────────────────────────────────────── */
-export default function FormOverviewPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default function FormOverviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id: formId } = use(params);
 
   const [granularity, setGranularity] = useState<'day' | 'week' | 'month'>('day');
@@ -181,16 +57,13 @@ export default function FormOverviewPage({
   const [qrOpen,  setQrOpen]  = useState(false);
   const [origin,  setOrigin]  = useState('');
 
-  /* ── tRPC queries ────────────────────────────────────────────── */
-  const formQuery = trpc.forms.byId.useQuery({ id: formId });
-
-  const statsQuery        = trpc.analytics.formStats.useQuery({ formId });
-  const healthQuery       = trpc.analytics.healthScore.useQuery({ formId });
-  const dropoffQuery      = trpc.analytics.dropoffFunnel.useQuery({ formId });
-  const completionQuery   = trpc.analytics.completionFunnel.useQuery({ formId });
-  const timeSeriesQuery   = trpc.analytics.timeSeries.useQuery({ formId, granularity });
-  const insightsQuery     = trpc.analytics.insights.useQuery({ formId });
-  const breakdownQuery    = trpc.analytics.fieldBreakdown.useQuery({ formId });
+  const formQuery       = trpc.forms.byId.useQuery({ id: formId });
+  const statsQuery      = trpc.analytics.formStats.useQuery({ formId });
+  const healthQuery     = trpc.analytics.healthScore.useQuery({ formId });
+  const dropoffQuery    = trpc.analytics.questionDropoff.useQuery({ formId });
+  const timeSeriesQuery = trpc.analytics.timeSeries.useQuery({ formId, granularity });
+  const insightsQuery   = trpc.analytics.insights.useQuery({ formId });
+  const breakdownQuery  = trpc.analytics.fieldBreakdown.useQuery({ formId });
 
   const showLoading = useDelayedLoading(formQuery.isLoading);
 
@@ -198,54 +71,22 @@ export default function FormOverviewPage({
     setOrigin(window.location.origin);
   }, []);
 
-  /* ── 4-state pattern on primary data ────────────────────────── */
   if (formQuery.error) {
-    return (
-      <div
-        style={{
-          padding:    '32px',
-          fontFamily: "'JetBrains Mono', monospace",
-          fontSize:   '12px',
-          color:      '#ef4444',
-        }}
-      >
-        [ERROR] {formQuery.error.message}
-      </div>
-    );
+    return <p role="alert" className="p-6 text-sm text-[#ff9b9b]">Couldn’t load this form: {formQuery.error.message}</p>;
   }
-
   if (formQuery.isLoading) {
-    if (!showLoading) return null;
-    return (
-      <div style={{ padding: '32px' }}>
-        <LoadingScreen variant="inline" message="Loading analytics..." />
-      </div>
-    );
+    return showLoading ? <LoadingScreen variant="inline" message="Loading overview…" /> : null;
   }
-
   if (!formQuery.data) {
-    return (
-      <div
-        style={{
-          padding:    '32px',
-          fontFamily: "'JetBrains Mono', monospace",
-          fontSize:   '12px',
-          color:      '#4b5563',
-        }}
-      >
-        Form not found.
-      </div>
-    );
+    return <p className="p-6 text-sm text-[#a9a9b4]">Form not found.</p>;
   }
 
-  const form  = formQuery.data.data;
-  const stats = statsQuery.data?.data;
-  const score = healthQuery.data?.data ?? null;
-
-  const anyAnalyticsError = statsQuery.error ?? healthQuery.error ?? insightsQuery.error ??
-    completionQuery.error ?? dropoffQuery.error ?? timeSeriesQuery.error;
-
-  const publicUrl = origin ? `${origin}/f/${form.slug}` : `/f/${form.slug}`;
+  const form        = formQuery.data.data;
+  const stats       = statsQuery.data?.data;
+  const live        = form.status === 'published';
+  const builderHref = `/dashboard/forms/${formId}/builder`;
+  const publicUrl   = `${origin}/f/${form.slug}`;
+  const failed      = [statsQuery, healthQuery, dropoffQuery, timeSeriesQuery, insightsQuery, breakdownQuery].some((q) => q.error);
 
   function copyLink() {
     void navigator.clipboard.writeText(publicUrl);
@@ -253,287 +94,90 @@ export default function FormOverviewPage({
     setTimeout(() => setCopied(false), 2000);
   }
 
-  /* ── Render ──────────────────────────────────────────────────── */
-  return (
-    <>
-        <div
-          style={{
-            padding:    '24px',
-            color:      '#d4d4d4',
-            fontFamily: "'Inter', sans-serif",
-          }}
-        >
-      {/* ── Form header ────────────────────────────────────────── */}
-      <div
-        style={{
-          background:   '#141414',
-          border:       '1px solid #2a2a2a',
-          padding:      '20px 24px',
-          marginBottom: '20px',
-          display:      'flex',
-          alignItems:   'center',
-          justifyContent:'space-between',
-          flexWrap:     'wrap',
-          gap:          '12px',
-        }}
-      >
-        <div>
-          <h1
-            style={{
-              fontFamily: "'Space Grotesk', sans-serif",
-              fontSize:   '20px',
-              fontWeight: 600,
-              color:      '#d4d4d4',
-              marginBottom:'4px',
-            }}
-          >
-            {form.title}
-          </h1>
-          <div className="flex items-center gap-2">
-            <span
-              style={{
-                fontFamily:    "'JetBrains Mono', monospace",
-                fontSize:      '10px',
-                color:         form.status === 'published' ? '#4caf50' : '#ff9800',
-                background:    form.status === 'published' ? 'rgba(76,175,80,0.1)' : 'rgba(255,152,0,0.1)',
-                padding:       '2px 8px',
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-              }}
-            >
-              {form.status}
-            </span>
-            <span
-              style={{
-                fontFamily: "'JetBrains Mono', monospace",
-                fontSize:   '11px',
-                color:      '#4b5563',
-              }}
-            >
-              /{form.slug}
-            </span>
-          </div>
-        </div>
+  const figures = [
+    { label: 'Responses',       value: (stats?.totalResponses ?? form.responseCount).toLocaleString() },
+    { label: 'Views',           value: form.viewCount.toLocaleString() },
+    { label: 'Completion rate', value: stats ? `${Math.round(stats.completionRate * 100)}%` : '–' },
+    { label: 'Last 7 days',     value: stats ? stats.recentResponses.toLocaleString() : '–' },
+  ];
 
-        {/* Actions */}
-        <div className="flex items-center gap-2">
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8 text-[#ededf0] sm:px-6">
+      <header className="mb-8 flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="font-[family-name:var(--font-display)] text-2xl font-semibold leading-snug [overflow-wrap:anywhere]">{form.title}</h1>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-[13px] text-[#a9a9b4]">
+            <span className={live ? 'text-[#7fd6a4]' : 'text-[#ffc46b]'}>{live ? 'Published' : form.status === 'archived' ? 'Archived' : 'Draft'}</span>
+            <span className="[overflow-wrap:anywhere]">/f/{form.slug}</span>
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
           {/* A form that was never published has no link worth handing out. */}
           {form.publishedAt && (
             <>
-              <button
-                onClick={() => setQrOpen(true)}
-                className="flex items-center gap-1.5"
-                style={{
-                  fontFamily: "'JetBrains Mono', monospace",
-                  fontSize:   '11px',
-                  color:      '#9ca3af',
-                  background: 'transparent',
-                  border:     '1px solid #3c3c3c',
-                  padding:    '6px 12px',
-                  cursor:     'pointer',
-                  transition: 'color 0.15s, border-color 0.15s',
-                }}
-                onMouseEnter={(e) => {
-                  (e.currentTarget as HTMLButtonElement).style.borderColor = '#569cd6';
-                  (e.currentTarget as HTMLButtonElement).style.color = '#569cd6';
-                }}
-                onMouseLeave={(e) => {
-                  (e.currentTarget as HTMLButtonElement).style.borderColor = '#3c3c3c';
-                  (e.currentTarget as HTMLButtonElement).style.color = '#9ca3af';
-                }}
-              >
-                <QrCode size={12} />
-                QR Code
+              <button type="button" onClick={() => setQrOpen(true)} className={BUTTON}>
+                <QrCode size={14} aria-hidden="true" /> QR code
               </button>
-
-              <button
-                onClick={copyLink}
-                className="flex items-center gap-1.5"
-                style={{
-                  fontFamily: "'JetBrains Mono', monospace",
-                  fontSize:   '11px',
-                  color:      copied ? '#4ec9b0' : '#9ca3af',
-                  background: 'transparent',
-                  border:     '1px solid #3c3c3c',
-                  padding:    '6px 12px',
-                  cursor:     'pointer',
-                  transition: 'color 0.15s',
-                }}
-              >
-                {copied ? <CheckCircle size={12} /> : <Copy size={12} />}
-                {copied ? 'Copied!' : 'Copy link'}
+              <button type="button" onClick={copyLink} className={BUTTON}>
+                {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                {copied ? 'Copied' : 'Copy link'}
               </button>
             </>
           )}
-
-          {form.status === 'published' && (
-            <Link
-              href={`/f/${form.slug}`}
-              target="_blank"
-              className="flex items-center gap-1.5"
-              style={{
-                fontFamily:    "'JetBrains Mono', monospace",
-                fontSize:      '11px',
-                color:         '#569cd6',
-                textDecoration:'none',
-                border:        '1px solid #569cd6',
-                padding:       '6px 12px',
-                transition:    'opacity 0.15s',
-              }}
-            >
-              <ExternalLink size={12} />
-              View live
-            </Link>
+          {live && (
+            <a href={`/f/${form.slug}`} target="_blank" rel="noopener" className={BUTTON}>
+              <ExternalLink size={14} aria-hidden="true" /> View live
+            </a>
           )}
-
-          <Link
-            href={`/dashboard/forms/${formId}/builder`}
-            style={{
-              fontFamily:    "'JetBrains Mono', monospace",
-              fontSize:      '11px',
-              color:         '#0e0e0e',
-              textDecoration:'none',
-              background:    '#569cd6',
-              padding:       '6px 12px',
-              fontWeight:    700,
-            }}
-          >
-            Open Builder
+          <Link href={builderHref} className={BUTTON_PRIMARY}>
+            <Pencil size={14} aria-hidden="true" /> Edit form
           </Link>
         </div>
-      </div>
+      </header>
 
       {form.responseCount === 0 ? (
-        <NoResponsesYet
-          isPublished={form.status === 'published'}
-          viewCount={form.viewCount}
-          builderHref={`/dashboard/forms/${formId}/builder`}
-          onCopyLink={copyLink}
-          copied={copied}
-        />
+        <NoResponsesYet isPublished={live} viewCount={form.viewCount} builderHref={builderHref} onCopyLink={copyLink} copied={copied} />
       ) : (
         <>
-      {/* ── Stat pills ─────────────────────────────────────────── */}
-      <div
-        className="grid grid-cols-2 lg:grid-cols-4"
-        style={{ gap: '1px', background: '#2a2a2a', marginBottom: '20px' }}
-      >
-        <StatPill
-          icon={FileText}
-          label="Total Responses"
-          value={(stats?.totalResponses ?? form.responseCount).toLocaleString()}
-        />
-        <StatPill
-          icon={Eye}
-          label="Total Views"
-          value={form.viewCount.toLocaleString()}
-        />
-        <StatPill
-          icon={BarChart2}
-          label="Completion Rate"
-          value={stats ? `${Math.round(stats.completionRate * 100)}%` : '—'}
-        />
-        <StatPill
-          icon={Clock}
-          label="Avg Fields Answered"
-          value={stats
-            ? `${Math.round(stats.avgFieldsAnswered)} / ${stats.totalFields}`
-            : '—'}
-        />
-      </div>
+          <dl className="mb-6 grid grid-cols-2 gap-y-5 rounded-xl border border-[#26262c] bg-[#17171a] py-5 lg:grid-cols-4">
+            {figures.map(({ label, value }) => (
+              <div key={label} className="flex flex-col-reverse px-5 lg:border-l lg:border-[#26262c] lg:first:border-l-0">
+                <dt className="mt-1 text-[13px] text-[#a9a9b4]">{label}</dt>
+                <dd className="font-[family-name:var(--font-display)] text-2xl font-semibold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
 
-      {/* ── Analytics error banner ─────────────────────────────── */}
-      {anyAnalyticsError && (
-        <div
-          style={{
-            background: 'rgba(239,68,68,0.08)',
-            border:     '1px solid rgba(239,68,68,0.3)',
-            padding:    '12px 16px',
-            marginBottom:'20px',
-            fontFamily: "'JetBrains Mono', monospace",
-            fontSize:   '11px',
-            color:      '#ef4444',
-          }}
-        >
-          [WARN] Analytics data unavailable — some charts may be empty.
-        </div>
-      )}
+          {failed && (
+            <p role="alert" className="mb-6 rounded-lg border border-[#6b5a2a] bg-[#211c10] px-4 py-3 text-sm text-[#f0dca0]">
+              Some of these numbers couldn’t be loaded. Refresh the page to try again.
+            </p>
+          )}
 
-      {/* ── Analytics grid ─────────────────────────────────────── */}
-      <div
-        className="grid grid-cols-1 lg:grid-cols-2"
-        style={{ gap: '16px', marginBottom: '16px' }}
-      >
-        {/* Health score */}
-        {statsQuery.isLoading || healthQuery.isLoading ? (
-          <Skeleton h={320} />
-        ) : stats ? (
-          <FormHealthScore score={score} stats={stats} />
-        ) : null}
+          <div className="grid gap-4 lg:grid-cols-3">
+            {dropoffQuery.isLoading ? <PanelSkeleton className="lg:col-span-2" /> : !dropoffQuery.error && (
+              <DropoffSummary data={dropoffQuery.data?.data} href={`/dashboard/forms/${formId}/insights`} className="lg:col-span-2" />
+            )}
+            {insightsQuery.isLoading ? <PanelSkeleton /> : !insightsQuery.error && (
+              <InsightCards insights={insightsQuery.data?.data ?? []} />
+            )}
+            {timeSeriesQuery.isLoading ? <PanelSkeleton className="lg:col-span-2" /> : !timeSeriesQuery.error && (
+              <TimeSeries data={timeSeriesQuery.data?.data ?? []} granularity={granularity} onGranularityChange={setGranularity} className="lg:col-span-2" />
+            )}
+            {statsQuery.isLoading || healthQuery.isLoading ? <PanelSkeleton /> : stats && !healthQuery.error && (
+              <FormHealthScore score={healthQuery.data?.data ?? null} stats={stats} />
+            )}
+          </div>
 
-        {/* Insights */}
-        {insightsQuery.isLoading ? (
-          <Skeleton h={320} />
-        ) : (
-          <InsightCards insights={insightsQuery.data?.data ?? []} />
-        )}
-      </div>
-
-      <div
-        className="grid grid-cols-1 lg:grid-cols-2"
-        style={{ gap: '16px', marginBottom: '16px' }}
-      >
-        {/* Completion funnel */}
-        {completionQuery.isLoading ? (
-          <Skeleton h={260} />
-        ) : (
-          <CompletionFunnel data={completionQuery.data?.data ?? []} />
-        )}
-
-        {/* Drop-off funnel */}
-        {dropoffQuery.isLoading ? (
-          <Skeleton h={260} />
-        ) : (
-          <DropoffFunnel data={dropoffQuery.data?.data ?? []} />
-        )}
-      </div>
-
-      {/* Time series — full width */}
-      {timeSeriesQuery.isLoading ? (
-        <Skeleton h={280} />
-      ) : (
-        <div style={{ marginBottom: '16px' }}>
-          <TimeSeries
-            data={timeSeriesQuery.data?.data ?? []}
-            granularity={granularity}
-            onGranularityChange={setGranularity}
-          />
-        </div>
-      )}
-
-      {/* Field breakdown — full width */}
-      {dropoffQuery.isLoading ? (
-        <Skeleton h={240} />
-      ) : (
-        <FieldBreakdown data={dropoffQuery.data?.data ?? []} />
-      )}
-
-      {/* Option breakdown — per select / checkbox / rating field */}
-      {breakdownQuery.isLoading ? (
-        <Skeleton h={320} />
-      ) : (
-        <OptionBreakdownChart data={breakdownQuery.data?.data ?? []} />
-      )}
+          <h2 className="mb-4 mt-10 font-[family-name:var(--font-display)] text-lg font-semibold">What people answered</h2>
+          <div className="grid items-start gap-4 md:grid-cols-2">
+            {stats && <AnswerCounts counts={stats.answerCounts} submitted={stats.totalResponses} />}
+            {breakdownQuery.isLoading ? <PanelSkeleton /> : <OptionBreakdowns data={breakdownQuery.data?.data ?? []} />}
+          </div>
         </>
       )}
-        </div>
 
-        <QRCodeModal
-          isOpen={qrOpen}
-          onClose={() => setQrOpen(false)}
-          url={publicUrl}
-          formTitle={form.title}
-        />
-    </>
+      <QRCodeModal isOpen={qrOpen} onClose={() => setQrOpen(false)} url={publicUrl} formTitle={form.title} />
+    </div>
   );
 }

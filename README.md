@@ -20,9 +20,9 @@ on a builder that shows the form itself.
   validated)
 - **Multi-step form rendering** with Zustand-powered state and sessionStorage
   persistence
-- **Analytics dashboard** — health score, Q1→Qn dropoff funnel,
-  views→submit completion funnel, per-field breakdowns, time-series charts,
-  rule-based insight cards
+- **Analytics dashboard** — where people leave (from anonymous visit records,
+  with the uncertainty shown), completion rate, health score, answers per
+  question, responses over time, rule-based insight cards
 - **Identity resolution pipeline** — honeypot anti-spam → Turnstile CAPTCHA →
   spam cluster detection → 30s deduplication hash → transactional insert
 - **Tiered rate limiting** — global, login/signup, token refresh, submission,
@@ -64,7 +64,7 @@ formforge/
 │   │   ├── app/      ← App Router pages (marketing, auth, dashboard, f/[slug])
 │   │   ├── components/
 │   │   │   ├── builder/   ← Canvas, QuestionBlock, Inspector, dialogs
-│   │   │   ├── analytics/ ← Health score, funnels, time-series, insights
+│   │   │   ├── analytics/ ← Health score, drop-off, time-series, insights
 │   │   │   ├── form/      ← FormRenderer (shared preview + live modes)
 │   │   │   ├── shared/    ← QRCodeModal, LoadingScreen
 │   │   │   └── theme/     ← ThemeStage, ThemedForm

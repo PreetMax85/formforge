@@ -77,11 +77,10 @@ apps/api/src/
                                         validateResponseAnswers from @repo/shared
       responses.service.test.ts       5 Vitest tests
     analytics/
-      analytics.service.ts            Contains 4 intelligence functions +
-                                        detectSpamSubmissionCluster() +
-                                        getFieldOptionBreakdowns() +
-                                        averageDropoffRate()
-      analytics.service.test.ts       8 Vitest tests
+      analytics.service.ts            Health score, insights, answer counts,
+                                        detectSpamSubmissionCluster(),
+                                        getFieldOptionBreakdowns()
+      analytics.service.test.ts       7 Vitest tests
       insights.service.ts             recordVisit() + getDropoffInsights()
       dropoff.ts                      summarizeVisits() — pure, tested
 
@@ -95,7 +94,7 @@ packages/shared/src/
   schemas/schemas.test.ts             5 Vitest boundary-value tests
   types/index.ts                      z.infer<> exports + analytics types
   types/analytics.ts                  FormStats, FormAnalyticsStats, FormInsight,
-                                        FormInsightIcon, FunnelStage, DropoffRow,
+                                        FormInsightIcon, AnswerCount,
                                         OptionBreakdown — defined ONLY here
   errors/ApiError.ts                  Shared between frontend and backend
   constants/index.ts                  FIELD_TYPES, HTTP_STATUS
@@ -132,9 +131,9 @@ apps/web/
   components/
     builder/                          Builder: Canvas, QuestionBlock, Inspector, TopBar,
                                         PreviewOverlay, PublishDialog
-    analytics/                        AnalyticsComponents.tsx (DropoffFunnel, CompletionFunnel,
-                                        TimeSeries, InsightCards, FieldBreakdown,
-                                        OptionBreakdownChart — pie charts per select field)
+    analytics/                        AnalyticsComponents.tsx (DropoffSummary, TimeSeries,
+                                        InsightCards, AnswerCounts, OptionBreakdowns)
+    dashboard/                        Panel.tsx — the box every dashboard page uses
     form/FormRenderer.tsx             SHARED renderer — used in preview AND live
     shared/                           LoadingScreen, ErrorBoundary, EmptyState, QRCodeModal
     theme/                            ThemeStage, ThemedForm, ThemeDemo, ThemeChip
@@ -173,7 +172,7 @@ Every rule here applies to every file generated. No exceptions.
 - Named exports only. Exception: React components use default export.
 - JSDoc comment on every exported function.
 - Analytics types (FormStats, FormAnalyticsStats, FormInsight, FormInsightIcon,
-  FunnelStage, DropoffRow, OptionBreakdown) are defined ONLY in `packages/shared/src/types/analytics.ts`.
+  AnswerCount, OptionBreakdown) are defined ONLY in `packages/shared/src/types/analytics.ts`.
   Import them from `@repo/shared` in both backend and frontend.
   Never redefine them locally.
 
@@ -300,7 +299,7 @@ export const visitLimiter         // Anonymous drop-off timing (globalLimiter sk
 
 `viewLimiter` is separate from `submissionLimiter` so view-count tracking isn't
 starved by the strict 5/15min submission cap. Using `submissionLimiter` for view
-increments corrupts the health score (40% weighted on completion rate = responses/views).
+increments corrupts the health score (50% weighted on completion rate = responses/views).
 
 `refreshLimiter` MUST cover the `refresh` endpoint. Without a limit, a stolen
 refresh token can spam session-row creation (DoS via DB bloat). It is separate
@@ -338,16 +337,20 @@ Each numbered step must map to actual code beneath it.
 // Utilizing Postgres CTEs and SQL Window Functions for adaptive time-series bucketing.
 ```
 
-This comment appears in `calculateQ1toQnDropoff` and `getTimeSeries`. Do NOT
-place it in `computeResponseCompletionFunnel` (which does not use CTEs).
+This comment appears in `getTimeSeries` only.
 
 ### In `analytics.service.ts` — at the top of the file:
 
 ```typescript
 // Analytics Aggregation Pipeline:
 // Raw responses → field-level aggregation → health scoring →
-// funnel computation → insight generation → client delivery via tRPC.
+// insight generation → client delivery via tRPC.
 ```
+
+**Drop-off comes only from visit records** (`insights.service.ts`). Submitted
+responses contain only people who finished, so they can show what was skipped
+but never where someone left. Overview and the Drop-off tab share one reading of
+the records, `apps/web/lib/analytics/dropoff.ts`, so they cannot disagree.
 
 ### In `responses.service.ts` — after the transaction closes:
 
@@ -380,8 +383,7 @@ These exact function names must exist. Do not rename them.
 ```typescript
 // analytics.service.ts
 computeFormHealthScore(stats: FormStats): number | null
-calculateQ1toQnDropoff(formId: string): Promise<DropoffRow[]>
-computeResponseCompletionFunnel(formId: string): Promise<FunnelStage[]>
+getAnswerCounts(formId: string): Promise<AnswerCount[]>
 generateFormInsightsSummary(stats: FormAnalyticsStats): FormInsight[]
 detectSpamSubmissionCluster(
   formId: string,
@@ -739,13 +741,12 @@ apps/api/src/modules/responses/responses.service.test.ts
 
 apps/api/src/modules/analytics/analytics.service.test.ts
   - computeFormHealthScore returns integer between 0 and 100
-  - computeFormHealthScore weights completion rate at 40%
+  - computeFormHealthScore weights completion rate at 50%
   - generateFormInsightsSummary returns array of FormInsight objects
-  - averageDropoffRate averages drop-off across fields after the first
-  - averageDropoffRate skips fields with no retention data (NULL retention_pct)
-  - averageDropoffRate is 0 when no field has retention data
   - generateFormInsightsSummary returns no insights without a health score
-  - generateFormInsightsSummary never names a field without retention data
+  - generateFormInsightsSummary names the question submitters skip most
+  - generateFormInsightsSummary never claims people left at a question
+  - generateFormInsightsSummary says nothing when almost everyone answers
 
 packages/shared/src/schemas/schemas.test.ts
   - SubmitResponseSchema accepts honeypot value (silent pass-through)

@@ -1,12 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { averageDropoffRate, computeFormHealthScore, generateFormInsightsSummary } from './analytics.service';
-import type { DropoffRow, FormStats, FormAnalyticsStats } from '@repo/shared';
+import { computeFormHealthScore, generateFormInsightsSummary } from './analytics.service';
+import type { AnswerCount, FormStats, FormAnalyticsStats } from '@repo/shared';
 
 const realisticStats: FormStats = {
   completionRate:           0.62,
   recentResponses:          30,
   previousResponses:        20,
-  avgDropoffRate:           0.15,
   avgFieldsAnswered:        4,
   totalFields:              6,
   totalUnconditionalFields: 5,
@@ -21,22 +20,20 @@ describe('computeFormHealthScore', () => {
     expect(score as number).toBeLessThanOrEqual(100);
   });
 
-  it('weights completion rate at 40%', () => {
+  it('weights completion rate at 50%', () => {
     // Isolate completion's contribution: max completion (1.0), zero everything else.
-    // - completionScore = 100 → contributes 100 * 0.40 = 40
+    // - completionScore = 100 → contributes 100 * 0.50 = 50
     // - velocityScore   = 0   → 0
-    // - dropoffScore    = 0   (avgDropoffRate = 1.0 zeroes it out)
     // - engagementScore = 0   (avgFieldsAnswered / totalFields = 0)
     const score = computeFormHealthScore({
       completionRate:           1,
       recentResponses:          0,
       previousResponses:        0,
-      avgDropoffRate:           1,
       avgFieldsAnswered:        0,
       totalFields:              1,
       totalUnconditionalFields: 1,
     });
-    expect(score).toBe(40);
+    expect(score).toBe(50);
   });
 });
 
@@ -45,6 +42,7 @@ describe('generateFormInsightsSummary', () => {
     const stats: FormAnalyticsStats = {
       ...realisticStats,
       totalResponses: 50,
+      answerCounts:   [],
     };
     const insights = generateFormInsightsSummary(stats);
     expect(Array.isArray(insights)).toBe(true);
@@ -58,56 +56,35 @@ describe('generateFormInsightsSummary', () => {
   });
 });
 
-/** A drop-off row as the SQL returns it: Postgres numerics arrive as strings. */
-function dropoffRow(order: number, responseCount: number, retention: string | null): DropoffRow {
-  return {
-    field_id:       `field-${order}`,
-    field_label:    `Question ${order}`,
-    field_order:    order,
-    response_count: String(responseCount) as unknown as number,
-    retention_pct:  retention as unknown as number | null,
-  };
-}
-
-describe('averageDropoffRate', () => {
-  it('averages drop-off across fields after the first', () => {
-    const rows = [dropoffRow(1, 10, '100.00'), dropoffRow(2, 8, '80.00'), dropoffRow(3, 6, '75.00')];
-    expect(averageDropoffRate(rows)).toBeCloseTo((0.2 + 0.25) / 2);
-  });
-
-  it('skips fields with no retention data instead of counting them as 100% drop-off', () => {
-    const rows = [dropoffRow(1, 10, '100.00'), dropoffRow(2, 0, '0.00'), dropoffRow(3, 0, null)];
-    expect(averageDropoffRate(rows)).toBe(1);
-  });
-
-  it('is 0 when no field has retention data', () => {
-    const rows = [dropoffRow(1, 0, null), dropoffRow(2, 0, null)];
-    expect(averageDropoffRate(rows)).toBe(0);
-  });
-});
-
 describe('generateFormInsightsSummary with sparse data', () => {
   it('returns no insights when there is not enough data for a health score', () => {
     const insights = generateFormInsightsSummary({
       completionRate:           0,
       recentResponses:          0,
       previousResponses:        0,
-      avgDropoffRate:           0,
       avgFieldsAnswered:        0,
       totalFields:              3,
       totalUnconditionalFields: 3,
       totalResponses:           0,
+      answerCounts:             [],
     });
     expect(insights).toEqual([]);
   });
 
-  it('never names a field without retention data as the worst drop-off', () => {
-    const insights = generateFormInsightsSummary({
-      ...realisticStats,
-      totalResponses: 50,
-      fieldDropoffs:  [dropoffRow(1, 50, '100.00'), dropoffRow(2, 40, '80.00'), dropoffRow(3, 0, null)],
-    });
-    for (const insight of insights) expect(insight.message).not.toContain('null');
-    expect(insights.some((i) => i.message.includes('Question 3'))).toBe(false);
+  const counts = (...answered: number[]): AnswerCount[] =>
+    answered.map((n, i) => ({ fieldId: `f${i}`, label: `Question ${i + 1}`, answered: n }));
+  const messages = (answerCounts: AnswerCount[]) =>
+    generateFormInsightsSummary({ ...realisticStats, totalResponses: 50, answerCounts }).map((i) => i.message).join('\n');
+
+  it('names the question submitters skip most, as skipped', () => {
+    expect(messages(counts(50, 20, 45))).toContain('60% of people who submitted skipped "Question 2"');
+  });
+
+  it('never claims that people left at a question, which submitted responses cannot show', () => {
+    expect(messages(counts(50, 20, 45))).not.toMatch(/largest drop-off|continue past/);
+  });
+
+  it('says nothing when almost everyone answers everything', () => {
+    expect(messages(counts(50, 49, 45))).not.toContain('skipped');
   });
 });

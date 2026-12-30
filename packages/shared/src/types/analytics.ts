@@ -1,20 +1,8 @@
-export interface DropoffRow {
-  field_id:       string;
-  field_label:    string;
-  field_order:    number;
-  response_count: number;
-  /**
-   * Percentage of the previous field's answer count that answered this one
-   * (100 for the first field). Null when there is nothing to compare against:
-   * the first field has no answers, or the previous field has none.
-   */
-  retention_pct:  number | null;
-}
-
-export interface FunnelStage {
-  stage:          'viewed' | 'started' | 'halfway' | 'submitted';
-  count:          number;
-  conversionRate: number;
+/** How many of the people who submitted answered a question. Says nothing about people who left. */
+export interface AnswerCount {
+  fieldId:  string;
+  label:    string;
+  answered: number;
 }
 
 /** Icon keys the dashboard knows how to draw (see INSIGHT_ICONS). */
@@ -36,15 +24,15 @@ export interface FormStats {
   completionRate:           number;
   recentResponses:          number;
   previousResponses:        number;
-  avgDropoffRate:           number;
   avgFieldsAnswered:        number;
   totalFields:              number;
   totalUnconditionalFields: number;
-  fieldDropoffs?:           DropoffRow[];
 }
 
 export interface FormAnalyticsStats extends FormStats {
   totalResponses: number;
+  /** Questions everyone is shown, in form order. */
+  answerCounts:   AnswerCount[];
 }
 
 /**
